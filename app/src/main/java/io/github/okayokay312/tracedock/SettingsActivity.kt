@@ -595,28 +595,34 @@ class SettingsActivity : Activity() {
         card.addView(kit.row(Glyph.Kind.BELL, Ui.ACCENT, getString(R.string.upd_auto), getString(R.string.upd_auto_sub), sw))
         card.addView(kit.divider())
         val pend = Updater.pending(this)
+        // 結果は行の中の字で示す（トーストを続けて出すと Android 14 以降で後の方が出ないことがあるため）
         val status = when {
             pend != null -> getString(R.string.upd_status_newer, pend.version)
+            updState == UPD_CHECKING -> getString(R.string.upd_checking)
+            updState == UPD_FAILED -> getString(R.string.upd_status_failed)
             prefs.updateLastCheck == 0L -> getString(R.string.upd_status_never)
             else -> getString(R.string.upd_status_latest, Updater.currentVersion(this)) + " ・ " + lastChecked()
         }
         val now = kit.row(Glyph.Kind.RESET, Ui.ACCENT, getString(if (pend != null) R.string.upd_install else R.string.upd_now), status) {
             val p = Updater.pending(this)
             if (p != null) { UpdateUi.start(this, p); return@row }
-            Toast.makeText(this, R.string.upd_checking, Toast.LENGTH_SHORT).show()
+            if (updState == UPD_CHECKING) return@row
+            updState = UPD_CHECKING
+            build()
             Updater.check(this) { r ->
                 if (isDestroyed) return@check
-                when (r) {
-                    is Updater.Result.Newer -> { prefs.updateDismissed = ""; build() }
-                    is Updater.Result.UpToDate -> { Toast.makeText(this, getString(R.string.upd_status_latest, Updater.currentVersion(this)), Toast.LENGTH_SHORT).show(); build() }
-                    Updater.Result.Failed -> Toast.makeText(this, R.string.upd_status_failed, Toast.LENGTH_LONG).show()
-                }
+                updState = if (r == Updater.Result.Failed) UPD_FAILED else 0
+                if (r is Updater.Result.Newer) prefs.updateDismissed = ""
+                build()
             }
         }
         card.addView(now)
         card.addView(kit.text(getString(R.string.upd_note), 12.5f, Ui.SUB).apply { setPadding(kit.px(58f), 0, kit.px(4f), kit.px(4f)) })
         col.addView(card, kit.cardLp())
     }
+
+    /** 手動の確認の途中・失敗（画面を開いている間だけ覚える）。 */
+    private var updState = 0
 
     private fun lastChecked(): String =
         android.text.format.DateFormat.getDateFormat(this).format(java.util.Date(prefs.updateLastCheck)) + " " +
@@ -644,6 +650,8 @@ class SettingsActivity : Activity() {
         const val PAGE_FEEL = "feel"
         const val PAGE_OTHER = "other"
         private const val REQ_MOTION = 21
+        private const val UPD_CHECKING = 1
+        private const val UPD_FAILED = 2
         private const val SIZE_MIN = 36
         private const val SIZE_MAX = 80
         private const val GAP_MIN = 0
