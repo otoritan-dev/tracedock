@@ -1,0 +1,283 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">TraceDock</string>
+    <string name="picker_label">Choose an app</string>
+
+    <!-- Persistent notification -->
+    <string name="notif_channel">Dock running</string>
+    <string name="notif_title">TraceDock is running</string>
+    <string name="notif_text">Slide and release to launch · Long-press to move</string>
+    <string name="notif_text_edit">Editing (tap Done on the tray to finish)</string>
+    <string name="notif_text_locked">Locked while moving (touches pass through)</string>
+    <string name="notif_unlock">Unlock for now</string>
+
+    <!-- Bar -->
+    <string name="edit">Edit</string>
+    <string name="edit_done">Done</string>
+    <string name="add">Add</string>
+    <string name="start">Start</string>
+    <string name="stop">Stop</string>
+    <string name="trash_title">Drop here to remove</string>
+    <string name="trash_hint">+ to add · drag to reorder · knobs for length and bend</string>
+    <string name="edit_reorder_tip">Each icon moves on its own: hold it and slide</string>
+    <string name="bubble_cancel">Release to cancel</string>
+    <string name="toast_no_overlay">“Display over other apps” is not allowed</string>
+    <string name="toast_cannot_launch">Can\'t launch (uninstalled?)</string>
+    <string name="toast_overlay_first">Please allow “Display over other apps” first</string>
+
+    <!-- Choose an app -->
+    <string name="picker_title_add">App for slot %1$d</string>
+    <string name="picker_title_replace">Replace slot %1$d</string>
+    <string name="picker_title_full">All 10 slots are filled</string>
+    <string name="picker_hint">Pick one and it moves on to the next empty slot. Tap × to empty a slot</string>
+    <string name="picker_done">Done</string>
+    <string name="picker_done_n">Done (%1$d)</string>
+    <string name="picker_full">All slots are full. Remove one first</string>
+    <string name="picker_toggles">Device switches</string>
+    <string name="picker_search">Search</string>
+    <string name="picker_loading">Loading…</string>
+    <string name="picker_count_all">%1$d apps</string>
+    <string name="picker_count_filtered">%1$d of %2$d apps</string>
+
+    <!-- Device switches -->
+    <string name="toggle_torch">Flashlight</string>
+    <string name="toggle_wifi">Wi-Fi</string>
+    <string name="toggle_internet">Internet</string>
+    <string name="toggle_volume">Volume</string>
+
+    <!-- Setup -->
+    <string name="setup_title">Setup</string>
+    <string name="setup_step_of">%1$d / %2$d</string>
+    <string name="setup_later">Later</string>
+    <string name="setup_skip">Skip</string>
+    <string name="setup_back">Back</string>
+    <string name="setup_next">Next</string>
+    <string name="setup_done_chip">Done</string>
+    <string name="setup_todo_chip">Not yet</string>
+    <string name="setup_self_report_chip">The phone can\'t report this setting</string>
+
+    <string name="lang_title">Language</string>
+    <string name="lang_body">Choose the language for TraceDock. It can differ from your phone\'s language. You can change it later in Settings.</string>
+    <string name="lang_system">Phone language</string>
+
+    <string name="overlay_title">Display over other apps</string>
+    <string name="overlay_body">This lets the bar appear on screen. In the list that opens, choose “TraceDock”, turn the switch ON and come back.</string>
+    <string name="overlay_button">Open the permission screen</string>
+    <string name="overlay_stuck">If the switch is gray or can\'t be turned on</string>
+
+    <string name="restricted_title">Allow restricted settings</string>
+    <string name="restricted_body">In App info, open ︙ at the top right and tap the 2nd item, “Allow restricted settings”. Then come back and turn the switch ON again (the menu order may differ by phone).</string>
+    <string name="restricted_s1">Open App info</string>
+    <string name="restricted_s2">Tap ︙ at the top right</string>
+    <string name="restricted_s3">2nd item: “Allow restricted settings”</string>
+    <string name="restricted_menu_item">Allow restricted settings</string>
+    <string name="restricted_button">Open App info</string>
+    <string name="restricted_done">Done → back to permission</string>
+
+    <string name="battery_title">Exclude from battery optimization</string>
+    <string name="battery_body">Otherwise the bar may disappear after a while. Choose “Allow” in the dialog.</string>
+    <string name="battery_button">Exclude</string>
+
+    <string name="autostart_title">Turn on auto-start</string>
+    <string name="autostart_title_coloros">Allow background activity</string>
+    <string name="autostart_title_samsung">Add to “Never sleeping apps”</string>
+    <string name="autostart_body">This phone has a separate setting for keeping apps running. Follow the path below and turn TraceDock ON.</string>
+    <string name="autostart_body_coloros">This phone has no “Auto-start” item. Instead, choose “Allow background activity” under Battery.</string>
+    <string name="autostart_button">Open settings</string>
+    <string name="autostart_confirm">Done → Next</string>
+    <string name="autostart_reopen">Open again</string>
+    <string name="autostart_unknown">The phone can\'t report this setting. Tap the button above when you\'re done.</string>
+    <string name="autostart_fallback">App info opened. If you can\'t find it, follow the path above from the Settings app</string>
+    <string name="autostart_opened_battery">The Battery screen opened. Continue from step 3.</string>
+    <string name="autostart_note_coloros">The button opens the Battery screen. Follow the rest by hand. The phone can\'t report this setting, so tap “Done → Next” when finished.</string>
+    <string name="path_heading">Path to follow</string>
+    <string name="path_button_reaches">Opens to here</string>
+    <string name="path_coloros">Settings|Battery|App battery usage|TraceDock|Battery usage management|Allow background activity</string>
+    <string name="path_miui">Settings|Apps|Manage apps|TraceDock|Turn Autostart ON</string>
+    <string name="path_huawei">Settings|Battery|App launch|TraceDock|Manage manually (Auto-launch, Run in background ON)</string>
+    <string name="path_vivo">Settings|Apps and permissions|Permission manager|Autostart|TraceDock ON</string>
+    <string name="path_samsung">Settings|Battery|Background usage limits|Never sleeping apps|Add TraceDock with +</string>
+    <string name="path_other">Settings|Apps|TraceDock|Battery|Unrestricted</string>
+
+    <string name="unused_title">Turn off “Manage app if unused”</string>
+    <string name="unused_body">If you don\'t open the app for a while, the phone may remove its permissions and the bar stops. In App info, turn OFF “Manage app if unused” (on some phones “Pause app activity if unused”) and come back.</string>
+    <string name="unused_toggle">Manage app if unused</string>
+    <string name="unused_button">Open App info</string>
+
+    <string name="notify_title">Allow notifications</string>
+    <string name="notify_body">Lets you stop the bar from its notification.</string>
+    <string name="notify_button">Allow</string>
+
+    <string name="gesture_title">Just three gestures</string>
+    <string name="gesture_body">Slide and release to launch. Long-press to grab and move. To edit, keep holding and drop your finger on the “Edit” circle that appears on the right (a normal release only moves the bar).</string>
+    <string name="gesture_s1">Slide &amp; release = launch</string>
+    <string name="gesture_s2">Long-press = move</string>
+    <string name="gesture_s3">Drop on “Edit” = edit</string>
+    <string name="gesture_button">Got it</string>
+
+    <string name="finish_title">You\'re all set</string>
+    <string name="finish_body">You can come back to anything unfinished from “Continue setup” on the home screen.</string>
+    <string name="finish_start">Show the bar</string>
+    <string name="finish_close">Close</string>
+
+    <string name="status_done">Done</string>
+    <string name="status_skipped">Skipped</string>
+    <string name="status_not_yet">Not yet</string>
+
+    <!-- Home -->
+    <string name="main_lead">A floating bar. Slide and release to launch the app under your finger. It only launches apps and never reads their contents.</string>
+    <string name="main_running">Running</string>
+    <string name="main_stopped">Stopped</string>
+    <string name="main_running_sub">Stop with ■ on the right, or from the Quick Settings tile</string>
+    <string name="main_stopped_sub">Show the bar with ▶ on the right</string>
+    <string name="main_apps_heading">Your apps</string>
+    <string name="main_add_apps">Choose apps</string>
+    <string name="main_edit_on_bar">Edit on bar</string>
+    <string name="main_edit_started">The bar is in edit mode. Reorder, remove, or pull the end knobs for length and bend. Tap Done on the tray when finished</string>
+    <string name="main_setup_progress">%1$d / %2$d done</string>
+    <string name="main_setup_continue">Continue setup</string>
+    <string name="main_howto_heading">How to use</string>
+    <string name="howto_trace">Slide and release</string>
+    <string name="howto_trace_sub">The app under your finger lights up and launches on release. Release outside the bar to cancel</string>
+    <string name="howto_grab">Long-press to grab</string>
+    <string name="howto_grab_sub">A short buzz means it\'s grabbed. Move it anywhere and release</string>
+    <string name="howto_release">Drop on “Edit”</string>
+    <string name="howto_release_sub">Keep holding, drop on the circle on the right to edit</string>
+    <string name="howto_more">When apps don\'t fit, the bar scrolls sideways and the app in the middle launches on release.</string>
+    <string name="main_footer">TraceDock %1$s · Only connects to check for updates</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_sub">Bar look, touch feel, behavior &amp; more</string>
+    <string name="set_sec_operation">Operation</string>
+    <string name="set_sec_looks">Look</string>
+    <string name="set_sec_shape">Position and shape</string>
+    <string name="set_sec_safety">Safety</string>
+    <string name="set_sec_language">Language</string>
+    <string name="set_sec_about">About</string>
+    <string name="set_timing">Launch timing</string>
+    <string name="set_timing_release">On release</string>
+    <string name="set_timing_release_sub">Launch when you lift your finger</string>
+    <string name="set_timing_pass">On passing</string>
+    <string name="set_timing_pass_sub">Launch as soon as you enter another button</string>
+    <string name="set_timing_note">When the bar scrolls sideways, it always launches the middle app on release.</string>
+    <string name="set_vibrate">Vibration</string>
+    <string name="set_vibrate_sub">On each button change, stronger at the ends</string>
+    <string name="vib_off">Off</string>
+    <string name="vib_light">Light</string>
+    <string name="vib_strong">Strong</string>
+    <string name="set_preview">Large preview</string>
+    <string name="set_preview_sub">While sliding, show the selected app large above the bar</string>
+    <string name="set_glove">Rain / glove mode</string>
+    <string name="set_glove_sub">Wider targets, keeps the selection if you drift, ignores very short touches</string>
+    <string name="set_glove_tile">+ Add a Quick Settings tile</string>
+    <string name="set_size">Button size</string>
+    <string name="set_spacing">Button spacing</string>
+    <string name="set_opacity">Background opacity</string>
+    <string name="set_shape_move">Long-press the bar to move it</string>
+    <string name="set_shape_move_sub">It stays where you release it. Near the left, right or bottom edge it sticks to the wall</string>
+    <string name="set_shape_bend">Pull the knobs while editing for length and bend</string>
+    <string name="set_shape_bend_sub">End knobs: along the bar for length, outward to bend that end. Middle knob: pull to lift the middle into an arc</string>
+    <string name="reset_position">Reset position</string>
+    <string name="reset_length">Auto length</string>
+    <string name="reset_curve">Straighten</string>
+    <string name="set_reset_done">Reset</string>
+    <string name="set_motion">Lock the bar while driving</string>
+    <string name="set_motion_sub">When you\'re detected moving by car or bike, the bar dims and ignores touches</string>
+    <string name="set_motion_unavailable">Not available: this phone has no Google Play services</string>
+    <string name="set_motion_note">Detection uses the phone\'s “Physical activity” feature and may lag by tens of seconds to minutes. It may not trigger, so treat it as an aid. “Unlock for now” in the notification releases it.</string>
+    <string name="set_motion_denied">Can\'t use this without the “Physical activity” permission</string>
+    <string name="about_license">MIT License · by otoritan</string>
+    <string name="about_privacy">Only connects to check for updates</string>
+    <string name="about_privacy_sub">It reads GitHub’s public release list and sends nothing about you. It only launches apps and never reads their contents</string>
+
+    <!-- QR -->
+    <string name="qr_share">Share settings by QR</string>
+    <string name="qr_share_sub">Give a coworker your apps, order, position and shape</string>
+    <string name="qr_receive">Receive settings by QR</string>
+    <string name="qr_receive_sub">Just photograph a coworker\'s QR</string>
+    <string name="qr_share_title">Share settings by QR</string>
+    <string name="qr_share_body">On the other phone, open “Receive settings by QR” in TraceDock and photograph this code.</string>
+    <string name="qr_contains">What this QR contains</string>
+    <string name="qr_privacy_title">It includes your list of apps</string>
+    <string name="qr_privacy_body">No names or contacts, but it shows which apps you use. Choose who you show it to.</string>
+    <string name="qr_receive_title">Receive settings by QR</string>
+    <string name="qr_receive_body">Photograph the QR on the other screen, or choose an image of it (a screenshot, for example).</string>
+    <string name="qr_take_photo">Take a photo</string>
+    <string name="qr_pick_image">Read from image</string>
+    <string name="qr_no_camera_permission">Your camera app takes the photo. TraceDock doesn\'t use the camera permission.</string>
+    <string name="qr_no_camera_app">No camera app found. Use “Read from image”</string>
+    <string name="qr_reading">Reading…</string>
+    <string name="qr_unreadable">Couldn\'t read the QR. Try in a bright place with the code filling the photo</string>
+    <string name="qr_not_tracedock">This is not a TraceDock settings QR</string>
+    <string name="qr_confirm_title">Use these settings?</string>
+    <string name="qr_confirm_body">Your current apps, order, position, shape and operation settings will be replaced.</string>
+    <string name="qr_confirm_count">%1$d apps to add</string>
+    <string name="qr_missing">%1$d apps not on this phone will be skipped</string>
+    <string name="qr_confirm_note">Language and the driving lock are not transferred.</string>
+    <string name="qr_apply">Use these settings</string>
+    <string name="qr_cancel">Cancel</string>
+    <string name="qr_applied">Settings applied</string>
+
+    <!-- Tiles -->
+    <string name="tile_on">On</string>
+    <string name="tile_off">Off</string>
+    <string name="tile_glove">Rain / glove</string>
+    <string name="tile_add">Add a Quick Settings tile</string>
+    <string name="tile_add_sub">Pull down the panel and tap to show or hide the bar</string>
+    <string name="tile_add_manual">Add the “TraceDock” tile from the pencil (edit) in Quick Settings</string>
+    <string name="tile_added">Tile added</string>
+    <!-- v2.2 -->
+    <string name="orient_to_v">Vertical</string>
+    <string name="orient_to_h">Horizontal</string>
+    <string name="set_orient">Bar direction</string>
+    <string name="set_orient_sub">You can also switch with “Vertical / Horizontal” on the edit tray</string>
+    <string name="orient_h">Horizontal</string>
+    <string name="orient_v">Vertical</string>
+    <string name="set_sec_color">Bar color</string>
+    <string name="set_color">Color inside the bar</string>
+    <string name="set_color_sub">Default is translucent navy. Tap a swatch and the sample above changes</string>
+    <string name="set_sec_fade">When idle</string>
+    <string name="set_fade">Dim after</string>
+    <string name="set_fade_off">Never</string>
+    <string name="set_fade_sec">%1$d s</string>
+    <string name="set_fade_level">Opacity when dimmed</string>
+    <string name="set_fade_note">Touching brings it back at once. It never dims while editing or while the driving lock is on</string>
+    <string name="fade_caption_on">Leave the screen alone for %1$d s and the sample dims too</string>
+    <string name="fade_caption_off">The buttons stay as they are</string>
+    <string name="preview_overflow">Wider than the box. Swipe the sample sideways to see the ends</string>
+    <string name="picker_remove">Empty this slot</string>
+    <string name="main_preview_live">The real bar is on your screen</string>
+    <string name="set_cat_looks">Bar look</string>
+    <string name="set_cat_looks_sub">Size, spacing, color, fading, orientation and length</string>
+    <string name="set_cat_feel">Touch feel</string>
+    <string name="set_cat_feel_sub">Launch timing, vibration, touch range, preview, rain/glove mode</string>
+    <string name="set_cat_other">Behavior &amp; more</string>
+    <string name="set_cat_other_sub">Time until fading, driving lock, language, updates, setup, about</string>
+    <string name="set_reach">Touch range</string>
+    <string name="set_reach_value">%1$ddp</string>
+    <string name="set_reach_note">How far outside the bar your finger still counts as on a button. Smaller is more precise; widen it for gloves or rough handling (default %1$ddp)</string>
+    <string name="setup_redo">Run setup again</string>
+    <string name="upd_card_title">New version %1$s is available</string>
+    <string name="upd_card_sub">Get it from the official GitHub release and install it over this one. Your apps and settings stay.</string>
+    <string name="upd_install">Install</string>
+    <string name="upd_later">Later</string>
+    <string name="upd_sec">Updates</string>
+    <string name="upd_auto">Check for new versions on start</string>
+    <string name="upd_auto_sub">Only reads GitHub’s public releases, at most every 12 hours. Off = no connection at all</string>
+    <string name="upd_now">Check now</string>
+    <string name="upd_status_never">Not checked yet</string>
+    <string name="upd_status_latest">Up to date (%1$s)</string>
+    <string name="upd_status_newer">Version %1$s is available</string>
+    <string name="upd_status_failed">Couldn’t check (offline?). The app works as usual.</string>
+    <string name="upd_checking">Checking…</string>
+    <string name="upd_note">Nothing is sent: no device name, usage or app list. It only connects to GitHub (api.github.com and where the APK is stored). GitHub can see your IP address, as with any website.</string>
+    <string name="upd_downloading">Downloading… %1$d%%</string>
+    <string name="upd_cancel">Cancel</string>
+    <string name="upd_allow_title">Allow installs from TraceDock</string>
+    <string name="upd_allow_body">On the next screen, turn on “Allow from this source”, come back, and tap Install again.</string>
+    <string name="upd_allow_open">Open settings</string>
+    <string name="upd_bad_file">The downloaded file doesn’t match the official app (name, version or signing key), so it was not installed.</string>
+    <string name="upd_failed_dl">Couldn’t download. Check your connection and try again.</string>
+    <string name="upd_install_failed">Couldn’t install (%1$s)</string>
+</resources>

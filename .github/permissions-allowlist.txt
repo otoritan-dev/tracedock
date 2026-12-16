@@ -1,0 +1,13 @@
+android.permission.ACTIVITY_RECOGNITION
+android.permission.FOREGROUND_SERVICE
+android.permission.FOREGROUND_SERVICE_SPECIAL_USE
+android.permission.INTERNET
+android.permission.POST_NOTIFICATIONS
+android.permission.QUERY_ALL_PACKAGES
+android.permission.RECEIVE_BOOT_COMPLETED
+android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS
+android.permission.REQUEST_INSTALL_PACKAGES
+android.permission.SYSTEM_ALERT_WINDOW
+android.permission.VIBRATE
+com.android.permission.GET_INSTALLED_APPS
+com.google.android.gms.permission.ACTIVITY_RECOGNITION

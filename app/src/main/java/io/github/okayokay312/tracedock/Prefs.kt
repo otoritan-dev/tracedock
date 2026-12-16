@@ -1,0 +1,275 @@
+package io.github.okayokay312.tracedock
+
+import android.content.Context
+import android.content.SharedPreferences
+
+/** 枠の並びと設定。値は dp・% など画面に出す単位のまま持つ。 */
+class Prefs(context: Context) {
+    private val sp: SharedPreferences =
+        context.applicationContext.getSharedPreferences("dock", Context.MODE_PRIVATE)
+
+    /** 10 枠ぶんのパッケージ名。登録済みを前に詰めて持ち、後ろの空き枠は null。 */
+    var slots: List<String?>
+        get() {
+            val raw = sp.getString(KEY_SLOTS, "") ?: ""
+            val parts = raw.split('|')
+            return List(SLOT_COUNT) { i -> parts.getOrNull(i)?.takeIf { it.isNotBlank() } }
+        }
+        set(value) {
+            val packed = value.filterNotNull().take(SLOT_COUNT)
+            val fixed = List(SLOT_COUNT) { i -> packed.getOrNull(i) ?: "" }
+            sp.edit().putString(KEY_SLOTS, fixed.joinToString("|")).apply()
+        }
+
+    var vibrate: Boolean
+        get() = vibLevel > 0
+        set(v) { vibLevel = if (v) 1 else 0 }
+
+    /** 振動の強さ。0 なし／1 弱／2 強。v2 の「振動 ON/OFF」から引き継ぐ。 */
+    var vibLevel: Int
+        get() = sp.getInt("vib_level", if (sp.getBoolean("vibrate", true)) 1 else 0)
+        set(v) = sp.edit().putInt("vib_level", v.coerceIn(0, 2)).apply()
+
+    /** なぞっている間、選んでいるアプリを大きく見せる。 */
+    var bigPreview: Boolean
+        get() = sp.getBoolean("big_preview", true)
+        set(v) = sp.edit().putBoolean("big_preview", v).apply()
+
+    /** 雨・手袋モード（なぞりの判定を寛容にする）。 */
+    var glove: Boolean
+        get() = sp.getBoolean("glove", false)
+        set(v) = sp.edit().putBoolean("glove", v).apply()
+
+    /** 運転中ロックを使う（利用者が選んだときだけ）。 */
+    var motionLock: Boolean
+        get() = sp.getBoolean("motion_lock", false)
+        set(v) = sp.edit().putBoolean("motion_lock", v).apply()
+
+    /** 車・自転車で移動中と判定されている（Activity Recognition の遷移で更新）。 */
+    var moving: Boolean
+        get() = sp.getBoolean("moving", false)
+        set(v) = sp.edit().putBoolean("moving", v).apply()
+
+    /** 移動中だが、利用者が「今だけ解除」した（次の遷移まで）。 */
+    var lockOverride: Boolean
+        get() = sp.getBoolean("lock_override", false)
+        set(v) = sp.edit().putBoolean("lock_override", v).apply()
+
+    /** 言語（"" は端末の言語）。Android 13 未満はアプリの中で切り替える。 */
+    var lang: String
+        get() = sp.getString("lang", "") ?: ""
+        set(v) = sp.edit().putString("lang", v).apply()
+
+    /** ウィザードで言語を選んだ（または端末の言語のままでよいと決めた）。 */
+    var langChosen: Boolean
+        get() = sp.getBoolean("lang_chosen", false)
+        set(v) = sp.edit().putBoolean("lang_chosen", v).apply()
+
+    /** ウィザードで操作（なぞる・掴む・放す）の案内を見た。 */
+    var gestureTipSeen: Boolean
+        get() = sp.getBoolean("gesture_tip", false)
+        set(v) = sp.edit().putBoolean("gesture_tip", v).apply()
+
+    /** 曲げ：帯の左端・右端の持ち上げ（dp、上が正）。0,0 でまっすぐ。 */
+    var liftLDp: Int
+        get() = sp.getInt("lift_l", 0)
+        set(v) = sp.edit().putInt("lift_l", v).apply()
+    var liftRDp: Int
+        get() = sp.getInt("lift_r", 0)
+        set(v) = sp.edit().putInt("lift_r", v).apply()
+
+    /** 試験用：メーカー別の案内を確かめるため、端末のメーカーを上書きする（デバッグ版だけ効く）。 */
+    val debugMaker: String
+        get() = sp.getString("debug_maker", "") ?: ""
+
+    /** true = なぞって別のボタンに入った時に起動。false = 離した時に起動。 */
+    var launchOnPass: Boolean
+        get() = sp.getBoolean("launch_on_pass", false)
+        set(v) = sp.edit().putBoolean("launch_on_pass", v).apply()
+
+    var buttonSizeDp: Int
+        get() = sp.getInt("button_size", 52)
+        set(v) = sp.edit().putInt("button_size", v).apply()
+
+    var spacingDp: Int
+        get() = sp.getInt("spacing", 8)
+        set(v) = sp.edit().putInt("spacing", v).apply()
+
+    /** 背景の不透明度（%）。 */
+    var bgOpacityPct: Int
+        get() = sp.getInt("bg_opacity", 70)
+        set(v) = sp.edit().putInt("bg_opacity", v).apply()
+
+    /**
+     * バーの位置。帯の中心を画面の幅・高さに対する割合で持つ（回転しても同じ辺り）。
+     * 負の値は「まだ動かしていない」＝下辺の中央。
+     */
+    var posCx: Float
+        get() = sp.getFloat("pos_cx", -1f)
+        set(v) = sp.edit().putFloat("pos_cx", v).apply()
+    var posCy: Float
+        get() = sp.getFloat("pos_cy", -1f)
+        set(v) = sp.edit().putFloat("pos_cy", v).apply()
+
+    /** 枠形編集で決めたバーの長さ（dp）。0 は自動（登録数に応じて画面幅の半分まで）。 */
+    var lengthDp: Int
+        get() = sp.getInt("length", 0)
+        set(v) = sp.edit().putInt("length", v).apply()
+
+    /** v2.2：縦置き（画面の左右の辺に沿う）。false は横置き。 */
+    var vertical: Boolean
+        get() = sp.getBoolean("vertical", false)
+        set(v) = sp.edit().putBoolean("vertical", v).apply()
+
+    /** v2.2：吸着している辺（SNAP_LEFT・SNAP_RIGHT・SNAP_BOTTOM の組み合わせ。0 は吸着なし）。 */
+    var snapEdge: Int
+        get() = sp.getInt("snap_edge", 0)
+        set(v) = sp.edit().putInt("snap_edge", v).apply()
+
+    /** v2.2：操作しない時間がこの秒数続いたらボタンを薄くする。0 は薄くしない。 */
+    var fadeSec: Int
+        get() = sp.getInt("fade_sec", 3)
+        set(v) = sp.edit().putInt("fade_sec", v.coerceIn(0, FADE_MAX_SEC)).apply()
+
+    /** v2.2：薄くした時の濃さ（%。100 で薄くならない）。 */
+    var fadeLevelPct: Int
+        get() = sp.getInt("fade_level", 35)
+        set(v) = sp.edit().putInt("fade_level", v.coerceIn(FADE_LEVEL_MIN, FADE_LEVEL_MAX)).apply()
+
+    /** v2.2：枠内の色（BandColors の番号。0 は既定の紺）。 */
+    var bandColor: Int
+        get() = sp.getInt("band_color", 0).coerceIn(0, BandColors.ALL.size - 1)
+        set(v) = sp.edit().putInt("band_color", v.coerceIn(0, BandColors.ALL.size - 1)).apply()
+
+    /**
+     * v2.2.2（010）：タッチの有効範囲。帯の縁から外へこの距離（dp）まで、指をボタンの上と見なす（開いた側。壁の側はこの半分）。
+     * v2.2.1 まではボタンの大きさ×0.7（52dp で 36dp、72dp で 50dp）で固定だった。既定は狭めの 16dp
+     */
+    var touchReachDp: Int
+        get() = sp.getInt("touch_reach", TOUCH_REACH_DEFAULT).coerceIn(TOUCH_REACH_MIN, TOUCH_REACH_MAX)
+        set(v) = sp.edit().putInt("touch_reach", v.coerceIn(TOUCH_REACH_MIN, TOUCH_REACH_MAX)).apply()
+
+    /** v2.2.1：編集中にアイコンを 1 つ掴んで動かしたことがある（並べ替えの見本はもう出さない）。 */
+    var reorderLearned: Boolean
+        get() = sp.getBoolean("reorder_learned", false)
+        set(v) = sp.edit().putBoolean("reorder_learned", v).apply()
+
+    /** v2.2.1：編集に入った時の並べ替えの見本を出した回数。 */
+    var reorderTipCount: Int
+        get() = sp.getInt("reorder_tip_count", 0)
+        set(v) = sp.edit().putInt("reorder_tip_count", v).apply()
+
+    /** 利用者がドックを動かしている状態か（再起動後に戻すかどうか）。 */
+    var running: Boolean
+        get() = sp.getBoolean("running", false)
+        set(v) = sp.edit().putBoolean("running", v).apply()
+
+    /** 初期設定ウィザードを一度出したか（初回だけ自動で開く）。 */
+    var setupShown: Boolean
+        get() = sp.getBoolean("setup_shown", false)
+        set(v) = sp.edit().putBoolean("setup_shown", v).apply()
+
+    /** 自動起動は端末から状態を読めないので、利用者の「ON にした」を覚えておく。 */
+    var autoStartConfirmed: Boolean
+        get() = sp.getBoolean("autostart_ok", false)
+        set(v) = sp.edit().putBoolean("autostart_ok", v).apply()
+
+    fun isSkipped(step: String) = sp.getBoolean("skip_$step", false)
+    fun setSkipped(step: String, v: Boolean) = sp.edit().putBoolean("skip_$step", v).apply()
+
+    fun listen(l: SharedPreferences.OnSharedPreferenceChangeListener) = sp.registerOnSharedPreferenceChangeListener(l)
+    fun unlisten(l: SharedPreferences.OnSharedPreferenceChangeListener) = sp.unregisterOnSharedPreferenceChangeListener(l)
+
+    fun setSlot(index: Int, pkg: String?) {
+        slots = slots.toMutableList().also { it[index] = pkg }
+    }
+
+    /**
+     * 横⇄縦（v2.2）。縦にする時は左右どちらかの辺に吸い付け、横にする時は下の辺の中央に置く。長さと曲げは引き継ぐ。
+     */
+    fun switchOrientation(toVertical: Boolean, left: Boolean) {
+        vertical = toVertical
+        if (toVertical) {
+            snapEdge = if (left) SNAP_LEFT else SNAP_RIGHT
+            posCx = if (left) 0f else 1f
+            posCy = 0.55f
+        } else {
+            snapEdge = SNAP_BOTTOM
+            posCx = 0.5f
+            posCy = 1f
+        }
+    }
+
+    /** from 番目を to 番目へ動かす（間は詰める）。 */
+    fun move(from: Int, to: Int) {
+        val list = slots.filterNotNull().toMutableList()
+        if (from !in list.indices) return
+        val item = list.removeAt(from)
+        list.add(to.coerceIn(0, list.size), item)
+        slots = list
+    }
+
+    // ---- 更新の確認（v2.2.3） ----
+
+    /** ホームを開いた時に新しい版を確かめる（既定 ON。OFF なら一切つながない）。 */
+    var updateAuto: Boolean
+        get() = sp.getBoolean("update_auto", true)
+        set(v) = sp.edit().putBoolean("update_auto", v).apply()
+
+    /** 最後に確かめられた時刻（ミリ秒）。 */
+    var updateLastCheck: Long
+        get() = sp.getLong("update_last_check", 0L)
+        set(v) = sp.edit().putLong("update_last_check", v).apply()
+
+    /** 自動で最後に確かめに行った時刻（つながらなかった時も。間隔を空けるため）。 */
+    var updateLastTry: Long
+        get() = sp.getLong("update_last_try", 0L)
+        set(v) = sp.edit().putLong("update_last_try", v).apply()
+
+    /** 見つけた新しい版の番号と APK の場所（まだ入れていない物）。無ければ空。 */
+    var updateLatest: String
+        get() = sp.getString("update_latest", "") ?: ""
+        set(v) = sp.edit().putString("update_latest", v).apply()
+    var updateUrl: String
+        get() = sp.getString("update_url", "") ?: ""
+        set(v) = sp.edit().putString("update_url", v).apply()
+    var updateSize: Long
+        get() = sp.getLong("update_size", 0L)
+        set(v) = sp.edit().putLong("update_size", v).apply()
+
+    /** ホームの知らせで「後で」を押した版（その版の知らせは出さない。もっと新しい版が出たらまた出す）。 */
+    var updateDismissed: String
+        get() = sp.getString("update_dismissed", "") ?: ""
+        set(v) = sp.edit().putString("update_dismissed", v).apply()
+
+    companion object {
+        const val SLOT_COUNT = 10
+        private const val KEY_SLOTS = "slots"
+        const val SNAP_LEFT = 1
+        const val SNAP_RIGHT = 2
+        const val SNAP_BOTTOM = 4
+        const val FADE_MAX_SEC = 10
+        const val FADE_LEVEL_MIN = 10
+        const val FADE_LEVEL_MAX = 80
+        const val TOUCH_REACH_MIN = 0
+        const val TOUCH_REACH_MAX = 60
+        const val TOUCH_REACH_DEFAULT = 16
+    }
+}
+
+/** 枠内の色の見本（v2.2）。どれも白いアイコン・字が読める濃さにしてある。0 が v2.1 までの紺。 */
+object BandColors {
+    val ALL = intArrayOf(
+        android.graphics.Color.rgb(20, 24, 32),    // 紺（既定）
+        android.graphics.Color.rgb(0, 0, 0),       // 黒
+        android.graphics.Color.rgb(70, 76, 88),    // 灰
+        android.graphics.Color.rgb(16, 70, 150),   // 青
+        android.graphics.Color.rgb(0, 105, 100),   // 青緑
+        android.graphics.Color.rgb(30, 110, 50),   // 緑
+        android.graphics.Color.rgb(170, 80, 10),   // 橙
+        android.graphics.Color.rgb(160, 30, 60),   // 赤
+        android.graphics.Color.rgb(90, 40, 150),   // 紫
+    )
+
+    fun of(i: Int) = ALL[i.coerceIn(0, ALL.size - 1)]
+}

@@ -1,0 +1,28 @@
+# Build / IDE
+.gradle/
+build/
+**/build/
+.kotlin/
+captures/
+.idea/
+*.iml
+.DS_Store
+Thumbs.db
+# Machine-specific settings (the SDK path contains the user name)
+local.properties
+# Signing keys and passwords
+*.jks
+*.keystore
+*.p12
+*.pem
+*.der
+keystore.properties
+signing.properties
+# Build outputs (attached to Releases only)
+*.apk
+*.aab
+*.idsig
+*.ap_
+output-metadata.json
+# Logs
+*.log

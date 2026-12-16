@@ -1,0 +1,273 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="picker_label">앱 선택</string>
+
+    <string name="notif_channel">바 상주</string>
+    <string name="notif_title">TraceDock 실행 중</string>
+    <string name="notif_text">밀어서 놓으면 실행 · 길게 눌러 이동</string>
+    <string name="notif_text_edit">편집 중 (트레이의 \"완료\"로 종료)</string>
+    <string name="notif_text_locked">이동 중이라 잠김 (터치는 아래 앱으로 전달)</string>
+    <string name="notif_unlock">잠시 해제</string>
+
+    <string name="edit">편집</string>
+    <string name="edit_done">완료</string>
+    <string name="add">추가</string>
+    <string name="start">시작</string>
+    <string name="stop">중지</string>
+    <string name="trash_title">여기에 놓으면 제거됩니다</string>
+    <string name="trash_hint">＋로 추가 · 드래그로 순서 변경 · 원으로 길이와 휘기</string>
+    <string name="edit_reorder_tip">아이콘은 하나씩 옮길 수 있어요: 누른 채 끌기</string>
+    <string name="bubble_cancel">놓으면 취소</string>
+    <string name="toast_no_overlay">\"다른 앱 위에 표시\" 권한이 없습니다</string>
+    <string name="toast_cannot_launch">실행할 수 없습니다 (삭제됨?)</string>
+    <string name="toast_overlay_first">먼저 \"다른 앱 위에 표시\"를 허용해 주세요</string>
+
+    <string name="picker_title_add">%1$d번 칸에 넣을 앱</string>
+    <string name="picker_title_replace">%1$d번 칸 바꾸기</string>
+    <string name="picker_title_full">10칸을 모두 등록했습니다</string>
+    <string name="picker_hint">고르면 다음 빈 칸으로 넘어갑니다. ×를 누르면 칸이 비워집니다</string>
+    <string name="picker_done">완료</string>
+    <string name="picker_done_n">완료 (%1$d)</string>
+    <string name="picker_full">칸이 가득 찼습니다. 먼저 하나를 제거해 주세요</string>
+    <string name="picker_toggles">기기 스위치</string>
+    <string name="picker_search">검색</string>
+    <string name="picker_loading">불러오는 중…</string>
+    <string name="picker_count_all">%1$d개</string>
+    <string name="picker_count_filtered">%1$d / %2$d개</string>
+
+    <string name="toggle_torch">손전등</string>
+    <string name="toggle_wifi">Wi-Fi</string>
+    <string name="toggle_internet">인터넷</string>
+    <string name="toggle_volume">음량</string>
+
+    <string name="setup_title">초기 설정</string>
+    <string name="setup_step_of">%1$d / %2$d</string>
+    <string name="setup_later">나중에</string>
+    <string name="setup_skip">건너뛰기</string>
+    <string name="setup_back">뒤로</string>
+    <string name="setup_next">다음</string>
+    <string name="setup_done_chip">완료</string>
+    <string name="setup_todo_chip">아직</string>
+    <string name="setup_self_report_chip">기기에서 읽을 수 없는 설정입니다</string>
+
+    <string name="lang_title">언어 / Language</string>
+    <string name="lang_body">TraceDock에서 쓸 언어를 고르세요. 기기 언어와 달라도 됩니다. 나중에 설정에서 바꿀 수 있습니다.</string>
+    <string name="lang_system">기기 언어</string>
+
+    <string name="overlay_title">다른 앱 위에 표시</string>
+    <string name="overlay_body">바를 화면에 띄우기 위한 권한입니다. 열린 목록에서 \"TraceDock\"을 고르고 스위치를 켠 뒤 돌아오세요.</string>
+    <string name="overlay_button">권한 화면 열기</string>
+    <string name="overlay_stuck">스위치가 회색이거나 켜지지 않을 때</string>
+
+    <string name="restricted_title">제한된 설정 허용</string>
+    <string name="restricted_body">앱 정보에서 오른쪽 위 ︙를 열고 두 번째 항목 \"제한된 설정 허용\"을 누르세요. 돌아와서 다시 스위치를 켜세요 (메뉴 순서는 기기마다 다를 수 있습니다).</string>
+    <string name="restricted_s1">앱 정보 열기</string>
+    <string name="restricted_s2">오른쪽 위 ︙ 누르기</string>
+    <string name="restricted_s3">두 번째 \"제한된 설정 허용\"</string>
+    <string name="restricted_menu_item">제한된 설정 허용</string>
+    <string name="restricted_button">앱 정보 열기</string>
+    <string name="restricted_done">완료 → 권한으로</string>
+
+    <string name="battery_title">배터리 최적화에서 제외</string>
+    <string name="battery_body">제외하지 않으면 잠시 후 바가 사라질 수 있습니다. 확인 창에서 \"허용\"을 누르세요.</string>
+    <string name="battery_button">제외하기</string>
+
+    <string name="autostart_title">자동 실행 켜기</string>
+    <string name="autostart_title_coloros">백그라운드 활동 허용</string>
+    <string name="autostart_title_samsung">\"절전 예외 앱\"에 추가</string>
+    <string name="autostart_body">이 기기에는 계속 실행하기 위한 별도 설정이 있습니다. 아래 순서대로 찾아 TraceDock을 켜세요.</string>
+    <string name="autostart_body_coloros">이 기기에는 \"자동 실행\" 항목이 없습니다. 대신 배터리에서 \"백그라운드 활동 허용\"을 고르세요.</string>
+    <string name="autostart_button">설정 열기</string>
+    <string name="autostart_confirm">완료 → 다음</string>
+    <string name="autostart_reopen">다시 열기</string>
+    <string name="autostart_unknown">이 설정은 기기에서 읽을 수 없습니다. 마치면 위 버튼을 누르세요.</string>
+    <string name="autostart_fallback">앱 정보가 열렸습니다. 찾을 수 없으면 설정 앱에서 위 순서대로 찾아가세요</string>
+    <string name="autostart_opened_battery">\"배터리\" 화면이 열렸습니다. 3번부터 이어서 하세요.</string>
+    <string name="autostart_note_coloros">버튼으로 \"배터리\" 화면까지 엽니다. 그 다음은 직접 찾아가세요. 기기에서 읽을 수 없는 설정이므로 마치면 \"완료 → 다음\"을 누르세요.</string>
+    <string name="path_heading">찾아가는 순서</string>
+    <string name="path_button_reaches">여기까지 열림</string>
+    <string name="path_coloros">설정|배터리|앱 배터리 사용량|TraceDock|배터리 사용 관리|백그라운드 활동 허용</string>
+    <string name="path_miui">설정|앱|앱 관리|TraceDock|자동 시작 켜기</string>
+    <string name="path_huawei">설정|배터리|앱 실행|TraceDock|수동 관리 (자동 실행·백그라운드 실행 켜기)</string>
+    <string name="path_vivo">설정|앱 및 권한|권한 관리|자동 시작|TraceDock 켜기</string>
+    <string name="path_samsung">설정|배터리|백그라운드 사용 제한|절전 예외 앱|＋로 TraceDock 추가</string>
+    <string name="path_other">설정|애플리케이션|TraceDock|배터리|제한 없음</string>
+
+    <string name="unused_title">\"사용하지 않는 앱 관리\" 끄기</string>
+    <string name="unused_body">한동안 열지 않으면 기기가 권한을 해제해 바가 멈출 수 있습니다. 앱 정보에서 \"사용하지 않는 앱 관리\"(기기에 따라 \"사용하지 않는 앱 활동 일시중지\")를 끄고 돌아오세요.</string>
+    <string name="unused_toggle">사용하지 않는 앱 관리</string>
+    <string name="unused_button">앱 정보 열기</string>
+
+    <string name="notify_title">알림 허용</string>
+    <string name="notify_body">상주 알림에서 바를 멈출 수 있게 합니다.</string>
+    <string name="notify_button">허용</string>
+
+    <string name="gesture_title">조작은 3가지뿐</string>
+    <string name="gesture_body">밀어서 놓으면 실행. 길게 눌러 잡으면 이동. 편집하려면 잡은 채로 오른쪽에 나타나는 \"편집\" 원으로 손가락을 옮겨 놓으세요 (그냥 놓으면 이동만 됩니다).</string>
+    <string name="gesture_s1">밀어서 놓기 = 실행</string>
+    <string name="gesture_s2">길게 눌러 잡기 = 이동</string>
+    <string name="gesture_s3">\"편집\"에 놓기 = 편집</string>
+    <string name="gesture_button">알겠어요</string>
+
+    <string name="finish_title">준비가 끝났습니다</string>
+    <string name="finish_body">마치지 않은 항목은 홈 화면의 \"초기 설정 계속\"에서 언제든 돌아올 수 있습니다.</string>
+    <string name="finish_start">바 띄우기</string>
+    <string name="finish_close">닫기</string>
+
+    <string name="status_done">완료</string>
+    <string name="status_skipped">건너뜀</string>
+    <string name="status_not_yet">아직</string>
+
+    <string name="main_lead">화면에 떠 있는 바. 밀어서 놓은 위치의 앱을 실행합니다. 실행만 하고 앱의 내용은 읽지 않습니다.</string>
+    <string name="main_running">실행 중</string>
+    <string name="main_stopped">중지됨</string>
+    <string name="main_running_sub">오른쪽 ■로 멈춥니다. 빠른 설정 타일에서도 가능</string>
+    <string name="main_stopped_sub">오른쪽 ▶로 바를 띄웁니다</string>
+    <string name="main_apps_heading">등록한 앱</string>
+    <string name="main_add_apps">앱 고르기</string>
+    <string name="main_edit_on_bar">바에서 편집</string>
+    <string name="main_edit_started">바가 편집 모드가 되었습니다. 순서 변경·제거, 양 끝 원으로 길이와 휘기. 마치면 트레이의 \"완료\"</string>
+    <string name="main_setup_progress">%1$d / %2$d 완료</string>
+    <string name="main_setup_continue">초기 설정 계속</string>
+    <string name="main_howto_heading">사용법</string>
+    <string name="howto_trace">밀어서 놓기</string>
+    <string name="howto_trace_sub">손가락 아래 앱이 빛나고 놓으면 실행. 바 밖에서 놓으면 취소</string>
+    <string name="howto_grab">길게 눌러 잡기</string>
+    <string name="howto_grab_sub">살짝 떨리면 잡힌 것. 원하는 곳으로 옮겨 놓으세요</string>
+    <string name="howto_release">\"편집\"에 놓기</string>
+    <string name="howto_release_sub">잡은 채로 오른쪽 원에 놓으면 편집 모드</string>
+    <string name="howto_more">다 들어가지 않으면 바가 옆으로 흐르고, 놓을 때 가운데 앱이 실행됩니다.</string>
+    <string name="main_footer">TraceDock %1$s · 업데이트 확인할 때만 연결</string>
+
+    <string name="settings_title">설정</string>
+    <string name="settings_sub">바 모양·조작 감각·동작과 기타</string>
+    <string name="set_sec_operation">조작</string>
+    <string name="set_sec_looks">모양</string>
+    <string name="set_sec_shape">위치와 형태</string>
+    <string name="set_sec_safety">안전</string>
+    <string name="set_sec_language">언어</string>
+    <string name="set_sec_about">정보</string>
+    <string name="set_timing">실행 시점</string>
+    <string name="set_timing_release">놓을 때</string>
+    <string name="set_timing_release_sub">고른 뒤 손가락을 떼면 실행</string>
+    <string name="set_timing_pass">지나갈 때</string>
+    <string name="set_timing_pass_sub">다른 버튼에 들어가는 즉시 실행</string>
+    <string name="set_timing_note">바가 옆으로 흐를 때는 항상 놓을 때 가운데 앱을 실행합니다.</string>
+    <string name="set_vibrate">진동</string>
+    <string name="set_vibrate_sub">버튼이 바뀔 때마다. 양 끝은 더 강하게</string>
+    <string name="vib_off">없음</string>
+    <string name="vib_light">약</string>
+    <string name="vib_strong">강</string>
+    <string name="set_preview">큰 미리보기</string>
+    <string name="set_preview_sub">미는 동안 고른 앱을 바 위에 크게 표시</string>
+    <string name="set_glove">비 / 장갑 모드</string>
+    <string name="set_glove_sub">판정 범위를 넓히고, 조금 벗어나도 선택 유지, 아주 짧은 접촉은 무시</string>
+    <string name="set_glove_tile">＋ 빠른 설정 타일 추가</string>
+    <string name="set_size">버튼 크기</string>
+    <string name="set_spacing">버튼 간격</string>
+    <string name="set_opacity">배경 농도</string>
+    <string name="set_shape_move">위치는 바를 길게 눌러 옮기기</string>
+    <string name="set_shape_move_sub">놓은 곳에 둡니다. 왼쪽·오른쪽·아래 가장자리에 가까이 가면 벽에 붙습니다</string>
+    <string name="set_shape_bend">길이와 휘기는 편집 중 원을 당기기</string>
+    <string name="set_shape_bend_sub">양 끝 원: 바 방향으로 당기면 길이, 바깥으로 당기면 그 끝이 휩니다. 가운데 원: 당기면 가운데가 올라가 호가 됩니다</string>
+    <string name="reset_position">위치 되돌리기</string>
+    <string name="reset_length">길이 자동</string>
+    <string name="reset_curve">곧게 펴기</string>
+    <string name="set_reset_done">되돌렸습니다</string>
+    <string name="set_motion">운전 중 바 잠금</string>
+    <string name="set_motion_sub">차·자전거로 이동 중으로 판정되면 바를 흐리게 하고 조작을 받지 않습니다</string>
+    <string name="set_motion_unavailable">이 기기에는 Google Play 서비스가 없어 사용할 수 없습니다</string>
+    <string name="set_motion_note">판정은 기기의 \"신체 활동\" 기능을 쓰며 수십 초~수 분 늦을 수 있고 작동하지 않을 수도 있으니 보조로 쓰세요. 알림의 \"잠시 해제\"로 풀 수 있습니다.</string>
+    <string name="set_motion_denied">\"신체 활동\" 권한이 없어 사용할 수 없습니다</string>
+    <string name="about_license">MIT 라이선스 · 제작 otoritan</string>
+    <string name="about_privacy">업데이트 확인할 때만 연결합니다</string>
+    <string name="about_privacy_sub">GitHub의 공개 릴리스 목록만 읽고, 사용자 정보는 보내지 않습니다. 앱을 실행만 하고 내용은 읽지 않습니다</string>
+
+    <string name="qr_share">QR로 설정 보내기</string>
+    <string name="qr_share_sub">동료에게 등록·순서·위치·형태를 그대로</string>
+    <string name="qr_receive">QR로 설정 받기</string>
+    <string name="qr_receive_sub">동료 화면의 QR을 찍기만 하면 됩니다</string>
+    <string name="qr_share_title">QR로 설정 보내기</string>
+    <string name="qr_share_body">상대방 TraceDock에서 \"QR로 설정 받기\"를 열고 이 QR을 찍게 하세요.</string>
+    <string name="qr_contains">이 QR에 들어가는 내용</string>
+    <string name="qr_privacy_title">등록한 앱 목록이 들어갑니다</string>
+    <string name="qr_privacy_body">이름이나 연락처는 없지만 어떤 앱을 쓰는지는 알 수 있습니다. 보여 줄 상대를 고르세요.</string>
+    <string name="qr_receive_title">QR로 설정 받기</string>
+    <string name="qr_receive_body">상대 화면의 QR을 찍거나 QR 이미지(스크린샷 등)를 고르세요.</string>
+    <string name="qr_take_photo">카메라로 찍기</string>
+    <string name="qr_pick_image">이미지에서 읽기</string>
+    <string name="qr_no_camera_permission">촬영은 기기의 카메라 앱이 합니다. TraceDock은 카메라 권한을 쓰지 않습니다.</string>
+    <string name="qr_no_camera_app">카메라 앱을 찾을 수 없습니다. \"이미지에서 읽기\"를 쓰세요</string>
+    <string name="qr_reading">읽는 중…</string>
+    <string name="qr_unreadable">QR을 읽지 못했습니다. 밝은 곳에서 QR을 크게 찍어 주세요</string>
+    <string name="qr_not_tracedock">TraceDock 설정 QR이 아닙니다</string>
+    <string name="qr_confirm_title">이 설정으로 할까요?</string>
+    <string name="qr_confirm_body">지금의 등록·순서·위치·형태·조작 설정이 이 내용으로 바뀝니다.</string>
+    <string name="qr_confirm_count">넣을 앱 %1$d개</string>
+    <string name="qr_missing">이 기기에 없는 앱 %1$d개는 넣지 않습니다</string>
+    <string name="qr_confirm_note">언어와 운전 중 잠금은 넘어가지 않습니다.</string>
+    <string name="qr_apply">이 설정으로 하기</string>
+    <string name="qr_cancel">취소</string>
+    <string name="qr_applied">설정을 넣었습니다</string>
+
+    <string name="tile_on">켜짐</string>
+    <string name="tile_off">꺼짐</string>
+    <string name="tile_glove">비 / 장갑</string>
+    <string name="tile_add">빠른 설정 타일 추가</string>
+    <string name="tile_add_sub">패널을 내리고 탭하면 바를 띄우고 숨깁니다</string>
+    <string name="tile_add_manual">빠른 설정의 연필(편집)에서 \"TraceDock\" 타일을 추가하세요</string>
+    <string name="tile_added">타일을 추가했습니다</string>
+    <!-- v2.2 -->
+    <string name="orient_to_v">세로로</string>
+    <string name="orient_to_h">가로로</string>
+    <string name="set_orient">바 방향</string>
+    <string name="set_orient_sub">편집 중 받침의 「세로로／가로로」로도 바꿀 수 있습니다</string>
+    <string name="orient_h">가로</string>
+    <string name="orient_v">세로</string>
+    <string name="set_sec_color">바 색</string>
+    <string name="set_color">바 안의 색</string>
+    <string name="set_color_sub">기본은 반투명 남색. 견본을 누르면 위의 견본이 바뀝니다</string>
+    <string name="set_sec_fade">사용하지 않을 때</string>
+    <string name="set_fade">흐려지기까지</string>
+    <string name="set_fade_off">안 함</string>
+    <string name="set_fade_sec">%1$d초</string>
+    <string name="set_fade_level">흐릴 때 진하기</string>
+    <string name="set_fade_note">만지면 바로 돌아옵니다. 편집 중과 운전 중 잠금 중에는 흐려지지 않습니다</string>
+    <string name="fade_caption_on">이 화면을 %1$d초 만지지 않으면 위의 견본도 흐려집니다</string>
+    <string name="fade_caption_off">버튼이 흐려지지 않습니다</string>
+    <string name="preview_overflow">틀보다 길어서, 견본을 옆으로 밀면 끝까지 볼 수 있습니다</string>
+    <string name="picker_remove">이 칸 비우기</string>
+    <string name="main_preview_live">실제 바가 화면에 나와 있어요</string>
+    <string name="set_cat_looks">바 모양</string>
+    <string name="set_cat_looks_sub">크기·간격·색·흐려짐·방향과 길이</string>
+    <string name="set_cat_feel">조작 감각</string>
+    <string name="set_cat_feel_sub">실행 타이밍·진동·터치 범위·미리보기·비·장갑 모드</string>
+    <string name="set_cat_other">동작과 기타</string>
+    <string name="set_cat_other_sub">흐려지기까지의 초·운전 중 잠금·언어·업데이트·초기 설정·앱 정보</string>
+    <string name="set_reach">터치 유효 범위</string>
+    <string name="set_reach_value">%1$ddp</string>
+    <string name="set_reach_note">바의 가장자리에서 바깥으로 이 거리까지 손가락을 버튼 위로 봅니다. 좁을수록 정확하고, 장갑이나 거친 조작이면 넓게(기본 %1$ddp)</string>
+    <string name="setup_redo">초기 설정 다시 하기</string>
+    <string name="upd_card_title">새 버전 %1$s이(가) 있습니다</string>
+    <string name="upd_card_sub">공식 GitHub 릴리스에서 받아 덮어서 설치합니다. 등록한 앱과 설정은 그대로 남습니다.</string>
+    <string name="upd_install">설치</string>
+    <string name="upd_later">나중에</string>
+    <string name="upd_sec">업데이트</string>
+    <string name="upd_auto">열 때 새 버전 확인</string>
+    <string name="upd_auto_sub">GitHub의 공개 릴리스만 읽습니다. 12시간에 한 번까지. 끄면 전혀 연결하지 않습니다</string>
+    <string name="upd_now">지금 확인</string>
+    <string name="upd_status_never">아직 확인하지 않았습니다</string>
+    <string name="upd_status_latest">최신입니다 (%1$s)</string>
+    <string name="upd_status_newer">새 버전 %1$s이(가) 있습니다</string>
+    <string name="upd_status_failed">확인하지 못했습니다(오프라인 등). 사용에는 영향이 없습니다</string>
+    <string name="upd_checking">확인하는 중…</string>
+    <string name="upd_note">보내는 정보는 없습니다(기기 이름·사용 기록·등록한 앱을 보내지 않음). GitHub(api.github.com과 APK 보관 위치)에만 연결합니다. 다른 사이트와 마찬가지로 GitHub에는 접속 IP 주소가 보입니다.</string>
+    <string name="upd_downloading">다운로드 중… %1$d%%</string>
+    <string name="upd_cancel">취소</string>
+    <string name="upd_allow_title">TraceDock에서 설치를 허용해 주세요</string>
+    <string name="upd_allow_body">다음 화면에서 “이 출처 허용”을 켜고 돌아와 다시 “설치”를 누르세요.</string>
+    <string name="upd_allow_open">설정 열기</string>
+    <string name="upd_bad_file">받은 파일이 공식 앱과 맞지 않아(이름·버전·서명 키) 설치하지 않았습니다.</string>
+    <string name="upd_failed_dl">다운로드하지 못했습니다. 연결 상태를 확인하고 다시 시도하세요.</string>
+    <string name="upd_install_failed">설치하지 못했습니다 (%1$s)</string>
+</resources>

@@ -1,0 +1,282 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="picker_label">アプリを選ぶ</string>
+
+    <!-- 常駐の通知 -->
+    <string name="notif_channel">バーの常駐</string>
+    <string name="notif_title">TraceDock 動作中</string>
+    <string name="notif_text">なぞって離すと起動・長押しで移動</string>
+    <string name="notif_text_edit">編集中（受け皿の「完了」で終わる）</string>
+    <string name="notif_text_locked">移動中のためロック中（指は下のアプリへ通ります）</string>
+    <string name="notif_unlock">今だけ解除</string>
+
+    <!-- バー -->
+    <string name="edit">編集</string>
+    <string name="edit_done">完了</string>
+    <string name="add">追加</string>
+    <string name="start">開始</string>
+    <string name="stop">停止</string>
+    <string name="trash_title">ここへ入れると外れます</string>
+    <string name="trash_hint">＋で追加・ドラッグで並べ替え・丸で長さと曲げ</string>
+    <string name="edit_reorder_tip">アイコンは1つずつ、押したまま動かせます</string>
+    <string name="bubble_cancel">離すとキャンセル</string>
+    <string name="toast_no_overlay">「ほかのアプリの上に表示」の許可がありません</string>
+    <string name="toast_cannot_launch">起動できません（アンインストール済み？）</string>
+    <string name="toast_overlay_first">先に「ほかのアプリの上に表示」を許可してください</string>
+
+    <!-- アプリを選ぶ -->
+    <string name="picker_title_add">枠 %1$d に入れるアプリ</string>
+    <string name="picker_title_replace">枠 %1$d を入れ替える</string>
+    <string name="picker_title_full">10 枠すべて登録しました</string>
+    <string name="picker_hint">選ぶと次の空き枠へ進みます。× で枠を空にできます</string>
+    <string name="picker_done">完了</string>
+    <string name="picker_done_n">完了（%1$d）</string>
+    <string name="picker_full">枠がいっぱいです。外してから入れてください</string>
+    <string name="picker_toggles">端末のスイッチ</string>
+    <string name="picker_search">検索（ひらがな・カタカナ・英字）</string>
+    <string name="picker_loading">読み込み中…</string>
+    <string name="picker_count_all">%1$d 件</string>
+    <string name="picker_count_filtered">%1$d 件 / %2$d 件</string>
+
+    <!-- 端末のスイッチ -->
+    <string name="toggle_torch">ライト</string>
+    <string name="toggle_wifi">Wi-Fi</string>
+    <string name="toggle_internet">インターネット</string>
+    <string name="toggle_volume">音量</string>
+
+    <!-- 初期設定 -->
+    <string name="setup_title">初期設定</string>
+    <string name="setup_step_of">%1$d / %2$d</string>
+    <string name="setup_later">あとで</string>
+    <string name="setup_skip">スキップ</string>
+    <string name="setup_back">戻る</string>
+    <string name="setup_next">次へ</string>
+    <string name="setup_done_chip">できました</string>
+    <string name="setup_todo_chip">まだです</string>
+    <string name="setup_self_report_chip">端末から読めない設定です</string>
+
+    <string name="lang_title">言語 / Language</string>
+    <string name="lang_body">TraceDock で使う言語を選んでください。端末の言語と違っていても構いません。あとから設定でも変えられます。</string>
+    <string name="lang_system">端末の言語</string>
+
+    <string name="overlay_title">ほかのアプリの上に表示</string>
+    <string name="overlay_body">バーを画面に出すための許可です。開いた一覧で「TraceDock」を選び、スイッチを ON にして戻ってください。</string>
+    <string name="overlay_button">許可の画面を開く</string>
+    <string name="overlay_stuck">スイッチが押せない・グレーのとき</string>
+
+    <string name="restricted_title">制限付きの設定を外す</string>
+    <string name="restricted_body">アプリ情報の右上の︙を開いて、2番目の「制限付きの設定を許可」を押します。戻ってきて、もう一度スイッチを ON にしてください（メニューの並びは端末で違うことがあります）。</string>
+    <string name="restricted_s1">アプリ情報を開く</string>
+    <string name="restricted_s2">右上の ︙ を押す</string>
+    <string name="restricted_s3">2番目の「制限付きの設定を許可」</string>
+    <string name="restricted_menu_item">制限付きの設定を許可</string>
+    <string name="restricted_button">アプリ情報を開く</string>
+    <string name="restricted_done">できた → 許可へ</string>
+
+    <string name="battery_title">電池の最適化から外す</string>
+    <string name="battery_body">外さないと、しばらくしてバーが消えることがあります。出てきた確認で「許可」を。</string>
+    <string name="battery_button">除外する</string>
+
+    <string name="autostart_title">自動起動を ON</string>
+    <string name="autostart_title_coloros">バックグラウンドの動作を許可</string>
+    <string name="autostart_title_samsung">スリープさせないアプリに追加</string>
+    <string name="autostart_body">この端末では、裏で動き続けるための設定が別にあります。下の順にたどって、TraceDock を ON にしてください。</string>
+    <string name="autostart_body_coloros">この端末には「自動起動」という項目がありません。代わりにバッテリーの中で「バックグラウンドアクティビティの許可」を選びます。</string>
+    <string name="autostart_button">設定を開く</string>
+    <string name="autostart_confirm">できた → 次へ</string>
+    <string name="autostart_reopen">もう一度開く</string>
+    <string name="autostart_unknown">この設定は端末から読めません。できたら上のボタンを押してください。</string>
+    <string name="autostart_fallback">アプリ情報が開きました。見当たらなければ、上の順に設定アプリからたどってください</string>
+    <string name="autostart_opened_battery">「バッテリー」の画面が開きました。ここから 3 番目以降をたどってください。</string>
+    <string name="autostart_note_coloros">ボタンで「バッテリー」の画面まで開きます。そこから先は手でたどってください。この設定は端末から読めないので、できたら「できた → 次へ」を。</string>
+    <string name="path_heading">たどる順番</string>
+    <string name="path_button_reaches">ここまで開く</string>
+    <string name="path_coloros">設定|バッテリー|アプリのバッテリー使用状況|TraceDock|バッテリー消費管理|バックグラウンドアクティビティの許可</string>
+    <string name="path_miui">設定|アプリ|アプリを管理|TraceDock|自動起動を ON</string>
+    <string name="path_huawei">設定|バッテリー|アプリ起動|TraceDock|手動で管理（自動起動・バックグラウンドで実行を ON）</string>
+    <string name="path_vivo">設定|アプリと権限|権限の管理|自動起動|TraceDock を ON</string>
+    <string name="path_samsung">設定|バッテリー|バックグラウンドでの使用の制限|スリープしないアプリ|＋ で TraceDock を追加</string>
+    <string name="path_other">設定|アプリ|TraceDock|バッテリー|制限なし</string>
+
+    <string name="unused_title">「未使用のアプリを管理する」を OFF</string>
+    <string name="unused_body">しばらく開かないと、端末が許可を外してバーが止まることがあります。アプリ情報の「未使用のアプリを管理する」（端末によっては「使用されていないアプリを一時停止」）を OFF にして戻ってください。</string>
+    <string name="unused_toggle">未使用のアプリを管理する</string>
+    <string name="unused_button">アプリ情報を開く</string>
+
+    <string name="notify_title">通知を許可</string>
+    <string name="notify_body">常駐の通知から、バーを止められるようにします。</string>
+    <string name="notify_button">許可する</string>
+
+    <string name="gesture_title">操作は 3 つだけ</string>
+    <string name="gesture_body">なぞって離すと起動。長押しで掴んで動かす。編集したいときは、掴んだまま右に出る「編集」の丸へ指を運んで放します（普通に放せば移動だけ）。</string>
+    <string name="gesture_s1">なぞって離す＝起動</string>
+    <string name="gesture_s2">長押しで掴む＝移動</string>
+    <string name="gesture_s3">「編集」で放す＝編集</string>
+    <string name="gesture_button">わかった</string>
+
+    <string name="finish_title">準備ができました</string>
+    <string name="finish_body">済んでいない所は、ホーム画面の「初期設定を続ける」からいつでも戻れます。</string>
+    <string name="finish_start">バーを出す</string>
+    <string name="finish_close">閉じる</string>
+
+    <string name="status_done">済</string>
+    <string name="status_skipped">スキップ</string>
+    <string name="status_not_yet">まだ</string>
+
+    <!-- ホーム -->
+    <string name="main_lead">画面に浮かぶバー。なぞって離した位置のアプリを起動します。起動するだけで、アプリの中身は読みません。</string>
+    <string name="main_running">動作中</string>
+    <string name="main_stopped">停止中</string>
+    <string name="main_running_sub">右の ■ で止めます。通知パネルのタイルからも</string>
+    <string name="main_stopped_sub">右の ▶ でバーを出します</string>
+    <string name="main_apps_heading">登録したアプリ</string>
+    <string name="main_add_apps">アプリを選ぶ</string>
+    <string name="main_edit_on_bar">バーで編集</string>
+    <string name="main_edit_started">バーが編集モードになりました。並べ替え・外す・端の丸で長さと曲げ。終わったら受け皿の「完了」</string>
+    <string name="main_setup_progress">%1$d / %2$d 完了</string>
+    <string name="main_setup_continue">初期設定を続ける</string>
+    <string name="main_howto_heading">使い方</string>
+    <string name="howto_trace">なぞって離す</string>
+    <string name="howto_trace_sub">指の下のアプリが光り、離すと起動。帯の外で離すとキャンセル</string>
+    <string name="howto_grab">長押しで掴む</string>
+    <string name="howto_grab_sub">軽く震えたら掴めた合図。好きな場所へ動かして離す</string>
+    <string name="howto_release">「編集」で放す</string>
+    <string name="howto_release_sub">掴んだまま右の丸へ運んで放すと編集モード</string>
+    <string name="howto_more">入りきらないときは帯が横に流れ、真ん中のアプリを離した時に起動します。</string>
+    <string name="main_footer">TraceDock %1$s ・ 通信は更新の確認だけ</string>
+
+    <!-- 設定 -->
+    <string name="settings_title">設定</string>
+    <string name="settings_sub">バーの見た目・操作の感覚・動作とその他</string>
+    <string name="set_sec_operation">操作</string>
+    <string name="set_sec_looks">見た目</string>
+    <string name="set_sec_shape">位置と形</string>
+    <string name="set_sec_safety">安全</string>
+    <string name="set_sec_language">言語</string>
+    <string name="set_sec_about">このアプリについて</string>
+    <string name="set_timing">起動のタイミング</string>
+    <string name="set_timing_release">離した時</string>
+    <string name="set_timing_release_sub">選んでから指を離すと起動</string>
+    <string name="set_timing_pass">なぞり過ぎた時</string>
+    <string name="set_timing_pass_sub">別のボタンに入った時点で起動</string>
+    <string name="set_timing_note">帯が横に流れる表示のときは、いつも離した時の真ん中のアプリを起動します。</string>
+    <string name="set_vibrate">振動</string>
+    <string name="set_vibrate_sub">ボタンが切り替わるたび。端のアプリは強めに</string>
+    <string name="vib_off">なし</string>
+    <string name="vib_light">弱</string>
+    <string name="vib_strong">強</string>
+    <string name="set_preview">大きなプレビュー</string>
+    <string name="set_preview_sub">なぞっている間、選んでいるアプリをバーの上に大きく出す</string>
+    <string name="set_glove">雨・手袋モード</string>
+    <string name="set_glove_sub">当たりを広く、少し外れても選んだまま。ごく短い接触は無視</string>
+    <string name="set_glove_tile">＋ 通知パネルにタイルを置く</string>
+    <string name="set_size">ボタンの大きさ</string>
+    <string name="set_spacing">ボタンの間隔</string>
+    <string name="set_opacity">背景の濃さ</string>
+    <string name="set_shape_move">場所はバーを長押しして動かす</string>
+    <string name="set_shape_move_sub">離した所に置きます。左・右・下の端に近づけると壁にくっつきます</string>
+    <string name="set_shape_bend">長さと曲げは、編集中に丸を引っ張る</string>
+    <string name="set_shape_bend_sub">端の丸：バーの向きに引くと長さ、外へ引くとその端が曲がります。中心の丸：引くと中心が持ち上がって弧になります</string>
+    <string name="reset_position">位置を戻す</string>
+    <string name="reset_length">長さを自動に</string>
+    <string name="reset_curve">まっすぐに</string>
+    <string name="set_reset_done">戻しました</string>
+    <string name="set_motion">運転中はバーを止める</string>
+    <string name="set_motion_sub">車・自転車で移動中と判定されたら、バーを薄くして操作を受け付けません</string>
+    <string name="set_motion_unavailable">この端末には Google Play 開発者サービスが無いため使えません</string>
+    <string name="set_motion_note">判定は端末の「身体活動」の機能で、数十秒〜数分遅れることがあります。掛からないこともあるので、補助として使ってください。通知の「今だけ解除」で外せます。</string>
+    <string name="set_motion_denied">「身体活動」の許可がないため使えません</string>
+    <string name="about_license">MIT ライセンス ・ 作者 otoritan</string>
+    <string name="about_privacy">通信は更新の確認だけ</string>
+    <string name="about_privacy_sub">GitHub の公開リリースを読むだけで、あなたの情報は送りません。アプリを起動するだけで、中身は読みません</string>
+
+    <!-- QR -->
+    <string name="qr_share">設定を QR で渡す</string>
+    <string name="qr_share_sub">同僚に、登録と並び・位置・形をそのまま</string>
+    <string name="qr_receive">QR で設定を受け取る</string>
+    <string name="qr_receive_sub">同僚の画面の QR を撮るだけ</string>
+    <string name="qr_share_title">設定を QR で渡す</string>
+    <string name="qr_share_body">相手の TraceDock で「QR で設定を受け取る」を開き、この QR を撮ってもらいます。</string>
+    <string name="qr_contains">この QR に入る内容</string>
+    <string name="qr_privacy_title">登録したアプリの一覧が入ります</string>
+    <string name="qr_privacy_body">名前や連絡先は入りませんが、どのアプリを使っているかは分かります。見せる相手を選んでください。</string>
+    <string name="qr_receive_title">QR で設定を受け取る</string>
+    <string name="qr_receive_body">相手の画面に出ている QR を撮るか、QR の画像（スクリーンショット等）を選んでください。</string>
+    <string name="qr_take_photo">カメラで撮る</string>
+    <string name="qr_pick_image">画像から読む</string>
+    <string name="qr_no_camera_permission">撮影は端末のカメラアプリが行います。TraceDock はカメラの許可を使いません。</string>
+    <string name="qr_no_camera_app">カメラアプリが見つかりません。「画像から読む」を使ってください</string>
+    <string name="qr_reading">読み取り中…</string>
+    <string name="qr_unreadable">QR が読めませんでした。明るい所で、QR を大きく写してください</string>
+    <string name="qr_not_tracedock">TraceDock の設定の QR ではありません</string>
+    <string name="qr_confirm_title">この設定にしますか</string>
+    <string name="qr_confirm_body">今の登録と並び・位置・形・操作の設定は、この内容に置き換わります。</string>
+    <string name="qr_confirm_count">入れるアプリ %1$d 個</string>
+    <string name="qr_missing">この端末に無いアプリ %1$d 個は入れません</string>
+    <string name="qr_confirm_note">言語と運転中ロックは引き継ぎません。</string>
+    <string name="qr_apply">この設定にする</string>
+    <string name="qr_cancel">やめる</string>
+    <string name="qr_applied">設定を入れました</string>
+
+    <!-- タイル -->
+    <string name="tile_on">ON</string>
+    <string name="tile_off">OFF</string>
+    <string name="tile_glove">雨・手袋</string>
+    <string name="tile_add">通知パネルにタイルを置く</string>
+    <string name="tile_add_sub">パネルを下ろしてタップするだけでバーを出し入れ</string>
+    <string name="tile_add_manual">通知パネルの鉛筆（編集）から「TraceDock」のタイルを足してください</string>
+    <string name="tile_added">タイルを置きました</string>
+    <!-- v2.2 -->
+    <string name="orient_to_v">縦にする</string>
+    <string name="orient_to_h">横にする</string>
+    <string name="set_orient">バーの向き</string>
+    <string name="set_orient_sub">編集中の受け皿の「縦にする／横にする」でも切り替えられます</string>
+    <string name="orient_h">横</string>
+    <string name="orient_v">縦</string>
+    <string name="set_sec_color">枠の色</string>
+    <string name="set_color">枠内の色</string>
+    <string name="set_color_sub">基本は紺の半透明。見本を押すと上の見本が変わります</string>
+    <string name="set_sec_fade">使っていない時</string>
+    <string name="set_fade">薄くするまで</string>
+    <string name="set_fade_off">しない</string>
+    <string name="set_fade_sec">%1$d秒</string>
+    <string name="set_fade_level">薄くした時の濃さ</string>
+    <string name="set_fade_note">触るとすぐ戻ります。編集中と運転中ロック中は薄くしません</string>
+    <string name="fade_caption_on">この画面を %1$d 秒さわらないと、上の見本も薄くなります</string>
+    <string name="fade_caption_off">ボタンは薄くなりません</string>
+    <string name="preview_overflow">枠より長いので、見本を横にずらすと端まで見られます</string>
+    <string name="picker_remove">この枠を空にする</string>
+    <string name="main_preview_live">本物のバーが画面に出ています</string>
+    <string name="set_cat_looks">バーの見た目</string>
+    <string name="set_cat_looks_sub">大きさ・間隔・色・薄さ・向きと長さ</string>
+    <string name="set_cat_feel">操作の感覚</string>
+    <string name="set_cat_feel_sub">起動のタイミング・振動・タッチの有効範囲・プレビュー・雨・手袋</string>
+    <string name="set_cat_other">動作とその他</string>
+    <string name="set_cat_other_sub">薄くなるまでの秒数・運転中ロック・言語・更新・初期設定・このアプリについて</string>
+    <string name="set_reach">タッチの有効範囲</string>
+    <string name="set_reach_value">%1$ddp</string>
+    <string name="set_reach_note">バーの縁から外へ、この距離まで指をボタンの上と見なします。狭いほど正確、手袋や荒い操作なら広く（既定 %1$ddp）</string>
+    <string name="setup_redo">初期設定をやり直す</string>
+    <string name="upd_card_title">新しい版 %1$s があります</string>
+    <string name="upd_card_sub">公式の GitHub リリースから入手して、上書きで入れます。登録したアプリと設定はそのまま残ります。</string>
+    <string name="upd_install">入れる</string>
+    <string name="upd_later">後で</string>
+    <string name="upd_sec">更新</string>
+    <string name="upd_auto">開いた時に新しい版を確かめる</string>
+    <string name="upd_auto_sub">GitHub の公開リリースを読むだけ。12時間に1回まで。OFF にすると一切つなぎません</string>
+    <string name="upd_now">今すぐ確かめる</string>
+    <string name="upd_status_never">まだ確かめていません</string>
+    <string name="upd_status_latest">最新です（%1$s）</string>
+    <string name="upd_status_newer">新しい版 %1$s があります</string>
+    <string name="upd_status_failed">確かめられませんでした（オフラインなど）。使うのには影響しません</string>
+    <string name="upd_checking">確かめています…</string>
+    <string name="upd_note">送る物はありません（端末の名前・使い方・登録したアプリは送りません）。つなぐ先は GitHub（api.github.com と APK の置き場）だけです。どのサイトとも同じく、GitHub には接続元の IP アドレスが見えます。</string>
+    <string name="upd_downloading">ダウンロードしています… %1$d%%</string>
+    <string name="upd_cancel">やめる</string>
+    <string name="upd_allow_title">TraceDock からのインストールを許可してください</string>
+    <string name="upd_allow_body">次の画面で「この提供元のアプリを許可」を ON にして戻り、もう一度「入れる」を押してください。</string>
+    <string name="upd_allow_open">設定を開く</string>
+    <string name="upd_bad_file">ダウンロードしたファイルが公式のアプリと合わない（名前・版・署名の鍵）ため、入れませんでした。</string>
+    <string name="upd_failed_dl">ダウンロードできませんでした。通信の状態を確かめて、もう一度お試しください。</string>
+    <string name="upd_install_failed">インストールできませんでした（%1$s）</string>
+</resources>
