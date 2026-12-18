@@ -1,8 +1,8 @@
 # Changelog
 
-## 2.2.11
+## 2.2.12
 
-First release published from this repository. (2.2.3 to 2.2.10 were test builds and were not published; their changes are included here.)
+First release published from this repository. (2.2.3 to 2.2.11 were test builds and were not published; their changes are included here.)
 
 ### Added
 
@@ -27,6 +27,7 @@ First release published from this repository. (2.2.3 to 2.2.10 were test builds 
 - No jump or flicker while resizing or moving the bar in edit mode.
 - Fast swipes launch the app under the finger more reliably.
 - The bar hides while a TraceDock screen is open and comes back when you leave it.
+- When you swipe from a TraceDock screen to the home screen, the bar comes back as soon as Android finishes the switch (TraceDock no longer adds its own wait).
 - Choosing or removing apps while the bar is stopped no longer starts the bar.
 
 ### Permission changes

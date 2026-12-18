@@ -75,7 +75,7 @@ What you need: a computer where the assistant can run commands, Android's SDK pl
 
 ### Known limitations
 
-- When you go back from the TraceDock app to the home screen, the bar takes about 1–1.5 seconds to reappear.
+- When you go back from the TraceDock app to the home screen, the bar reappears once Android has finished the switch. 2.2.12 removed TraceDock's own extra wait, but with gesture navigation Android itself can still take up to about a second to finish.
 
 ### License
 
@@ -152,7 +152,7 @@ Android 8.0 以上で動きます。
 
 ### 既知の制限
 
-- TraceDock のアプリからホームの画面へ戻ると、バーが戻るまで約 1〜1.5 秒かかります。
+- TraceDock のアプリからホームの画面へ戻ると、Android が画面の切り替えを終えた時にバーが戻ります。2.2.12 で TraceDock 側の待ちはなくしましたが、ジェスチャで戻る時は Android の切り替えそのものに 1 秒ほどかかることがあります。
 
 ### ライセンス
 

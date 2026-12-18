@@ -62,8 +62,8 @@ Everything else lives in Quick Settings tiles or the Settings screen.
 - Download the APK from this repository's **Releases** page and open it on your phone. Android will ask you to allow installs from that browser or file app.
 - Each release lists the SHA-256 of the APK so you can check the file.
 - **The official source is this repository's Releases page** (https://github.com/otoritan-dev/tracedock/releases). If someone sent you the APK (for example by direct message), install it only after checking that its SHA-256 matches the release notes here.
-  - Windows (PowerShell): `Get-FileHash .\tracedock-v2.2.11.apk -Algorithm SHA256`
-  - macOS / Linux: `shasum -a 256 tracedock-v2.2.11.apk`
+  - Windows (PowerShell): `Get-FileHash .\tracedock-v2.2.12.apk -Algorithm SHA256`
+  - macOS / Linux: `shasum -a 256 tracedock-v2.2.12.apk`
   - On a phone only: open the Releases page in the phone's browser and download from there.
 - Release APKs are built and signed by GitHub Actions from a tag. Signing certificate SHA-256:
   `3D:08:B6:31:5F:66:C8:6D:23:D6:0A:CB:57:D1:C5:58:E9:1E:6B:A8:E9:C6:11:1A:D2:04:5C:46:68:CC:0C:06`

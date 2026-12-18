@@ -1,6 +1,7 @@
 package io.github.okayokay312.tracedock
 
 import android.annotation.SuppressLint
+import android.app.Activity
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -189,6 +190,7 @@ class DockService : Service() {
         wm = getSystemService(WINDOW_SERVICE) as WindowManager
         prefs = Prefs(this)
         prefs.listen(prefListener)
+        instance = this
         Toggles.watchTorch(this, torchListener)
         // v2.2.7（029）：明るさが変わったら（バーでも、通知パネルでも）バーの明るさのアイコンを今の段階に
         try {
@@ -210,19 +212,10 @@ class DockService : Service() {
             ACTION_EDIT -> editMode = true
             ACTION_UNLOCK -> prefs.lockOverride = true
             ACTION_END_EDIT -> editMode = false
-            ACTION_SUPPRESS -> {
-                handler.removeCallbacks(unsuppress)
-                if (!suppressed) { suppressed = true; applySuppress() }
-                return START_STICKY
-            }
+            ACTION_SUPPRESS -> { suppress(); return START_STICKY }
             ACTION_SHOW_REACH -> { reachPreview = true; bar?.showReach = true; if (bar != null) { rebuild(); return START_STICKY } }
             ACTION_HIDE_REACH -> { reachPreview = false; bar?.showReach = false; if (bar != null) { rebuild(); return START_STICKY } }
-            ACTION_UNSUPPRESS -> {
-                // v2.2.8（025）：隠す画面どうし（設定の画面から設定の画面・なぞりの記録など）を行き来する間に一瞬出ないよう、少し待って戻す
-                handler.removeCallbacks(unsuppress)
-                handler.postDelayed(unsuppress, UNSUPPRESS_DELAY_MS)
-                return START_STICKY
-            }
+            ACTION_UNSUPPRESS -> { unsuppressSoon(intent?.getBooleanExtra(EXTRA_QUICK, false) == true); return START_STICKY }
         }
         goForeground()
         if (!Overlay.granted(this)) {
@@ -247,6 +240,7 @@ class DockService : Service() {
     }
 
     override fun onDestroy() {
+        if (instance === this) instance = null
         handler.removeCallbacksAndMessages(null)
         prefs.unlisten(prefListener)
         Toggles.unwatchTorch(torchListener)
@@ -304,6 +298,20 @@ class DockService : Service() {
         }
     }
 
+    private fun suppress() {
+        handler.removeCallbacks(unsuppress)
+        if (!suppressed) { suppressed = true; applySuppress() }
+    }
+
+    /**
+     * v2.2.8（025）：隠す画面どうし（設定の画面から設定の画面・なぞりの記録など）を行き来する間に一瞬出ないよう、少し待って戻す。
+     * v2.2.12（041）：ホームへ払って閉じた時など、行き来でないと分かっている時（quick）は待たない
+     */
+    private fun unsuppressSoon(quick: Boolean) {
+        handler.removeCallbacks(unsuppress)
+        handler.postDelayed(unsuppress, if (quick) 0L else UNSUPPRESS_DELAY_MS)
+    }
+
     private val unsuppress = Runnable { if (suppressed && openScreens == 0) { suppressed = false; applySuppress() } }
 
     private fun applySuppress() {
@@ -313,7 +321,12 @@ class DockService : Service() {
         panel?.visibility = if (suppressed) View.INVISIBLE else View.VISIBLE
         val b = bar ?: return
         val p = barWindowParams(b)
-        if (!sameWindow(barParams, p)) { maskWindowSwap(b); update(b, p) }
+        if (!sameWindow(barParams, p)) {
+            // v2.2.12（041）：隠すのをやめる時、窓の位置・大きさが同じ（触れるか・不透明度だけが変わる）なら、窓が組み直る間の
+            // 消えとずれは起きないので、長く待たずに短い間を置いてすっと出す
+            maskWindowSwap(b, if (!suppressed && sameRect(barParams, p)) UNSUPPRESS_SETTLE_MS else SWAP_SETTLE_MS)
+            update(b, p)
+        }
         barParams = p
         stage = editStage()
     }
@@ -614,16 +627,19 @@ class DockService : Service() {
     private fun sameWindow(a: WindowManager.LayoutParams?, b: WindowManager.LayoutParams) =
         a != null && a.x == b.x && a.y == b.y && a.width == b.width && a.height == b.height && a.flags == b.flags && a.alpha == b.alpha
 
+    private fun sameRect(a: WindowManager.LayoutParams?, b: WindowManager.LayoutParams) =
+        a != null && a.x == b.x && a.y == b.y && a.width == b.width && a.height == b.height
+
     /**
      * 窓の大きさ・位置を変える時（編集の外で長押しして掴んだ・離した、編集を終えた）は、変わる間の数コマの消えとずれが
      * 見えないよう、バーを一度隠して、窓が落ち着いてから SWAP_FADE_IN_MS で戻す（v2.2.5・020）。
      * 「消えて、別の所に出て、戻る」が「すっと消えて、すっと出る」になる。
      */
-    private fun maskWindowSwap(v: BarView) {
+    private fun maskWindowSwap(v: BarView, settleMs: Long = SWAP_SETTLE_MS) {
         v.animate().cancel()
         v.alpha = 1f // 「完了」で消した分は戻し、隠しは BarView の中で行う
         if (v.visibility != View.VISIBLE || v.windowToken == null) return
-        v.hideWhileWindowChanges(SWAP_SETTLE_MS, SWAP_FADE_IN_MS)
+        v.hideWhileWindowChanges(settleMs, SWAP_FADE_IN_MS)
     }
 
     /** 編集を終える（「完了」）。バーと受け皿をすっと消してから組み直す（v2.2.5・020）。 */
@@ -1763,6 +1779,11 @@ class DockService : Service() {
         private const val SWAP_SETTLE_MS = 180L
         /** 隠していたバーを戻すまで待つ時間（ms。v2.2.8・025）。隠す画面どうしを行き来する間に出ないように。 */
         private const val UNSUPPRESS_DELAY_MS = 250L
+        /** onPause の前にこれだけ（ms）最前面とフォーカスの両方が外れていたら、画面どうしの行き来ではないと見なす（v2.2.12・041）。 */
+        private const val AWAY_SURE_MS = 150L
+        /** 隠すのをやめる時、窓の位置・大きさが同じなら、窓が落ち着くまで待つのはこれだけ（ms。v2.2.12・041）。 */
+        private const val UNSUPPRESS_SETTLE_MS = 32L
+        private const val EXTRA_QUICK = "quick"
         private const val SWAP_FADE_IN_MS = 140L
         private const val SWAP_FADE_OUT_MS = 90L
         /** 向きが替わった時（v2.2.10・034）、新しい向きの形をすっと出す時間（B・C の並びの移りと同じ 0.15 秒）。 */
@@ -1784,16 +1805,63 @@ class DockService : Service() {
          */
         private var openScreens = 0
 
+        /** 動いているサービス（同じプロセスの主スレッドだけで読み書きする。v2.2.12・041）。 */
+        @SuppressLint("StaticFieldLeak")
+        private var instance: DockService? = null
+
+        /**
+         * v2.2.12（041）：画面ごとの「最前面か」「窓のフォーカスがあるか」。ジェスチャでホームへ戻ると、OS は戻りの動きが
+         * 終わってから onPause を呼ぶ（エミュレーターで指を離してから約 1.1 秒）。その前に最前面とフォーカスの両方が外れて
+         * いれば、アプリの画面どうしの行き来ではない（行き来では前の画面の onPause がすぐ来る）ので、onPause で戻す時に
+         * UNSUPPRESS_DELAY_MS を待たない。両方が外れた時点ではまだ出さない：ホームへの払いを途中でやめた時も同じ順で外れて、
+         * 指を離してから 1 秒ほどして戻ってくることがあり、そこで出すと出たり消えたりする（onPause は来ない）。
+         * 画面を分けて並べている時と、最前面の知らせが無い Android 9 以前は、今まで通り待つ。
+         */
+        private class Screen { var top = true; var focus = true; var awaySince = 0L }
+        private val screens = java.util.WeakHashMap<Context, Screen>()
+
         /** アプリの画面の onResume から呼ぶ。 */
         fun screenShown(context: Context) {
+            screens[context] = Screen()
             openScreens++
-            if (running) try { context.startService(Intent(context, DockService::class.java).setAction(ACTION_SUPPRESS)) } catch (_: Exception) {}
+            if (!running) return
+            // v2.2.12（041）：同じプロセスで動いていれば、OS を通さずに直接知らせる（Intent の受け渡しで 0.1 秒ほど遅れていた）
+            val svc = instance
+            if (svc != null) { svc.suppress(); return }
+            try { context.startService(Intent(context, DockService::class.java).setAction(ACTION_SUPPRESS)) } catch (_: Exception) {}
         }
 
         /** アプリの画面の onPause から呼ぶ。 */
         fun screenHidden(context: Context) {
+            val s = screens.remove(context)
+            val left = s != null && s.awaySince != 0L && SystemClock.uptimeMillis() - s.awaySince >= AWAY_SURE_MS &&
+                (context as? Activity)?.isInMultiWindowMode != true
             openScreens = max(0, openScreens - 1)
-            if (running) try { context.startService(Intent(context, DockService::class.java).setAction(ACTION_UNSUPPRESS)) } catch (_: Exception) {}
+            if (!running) return
+            val svc = instance
+            if (svc != null) { svc.unsuppressSoon(left); return }
+            val i = Intent(context, DockService::class.java).setAction(ACTION_UNSUPPRESS)
+            if (left) i.putExtra(EXTRA_QUICK, true)
+            try { context.startService(i) } catch (_: Exception) {}
+        }
+
+        /** アプリの画面の onWindowFocusChanged から呼ぶ。 */
+        fun screenFocus(context: Context, hasFocus: Boolean) {
+            val s = screens[context] ?: return
+            s.focus = hasFocus
+            markAway(s)
+        }
+
+        /** アプリの画面の onTopResumedActivityChanged から呼ぶ（Android 10 以降）。 */
+        fun screenTop(context: Context, isTop: Boolean) {
+            val s = screens[context] ?: return
+            s.top = isTop
+            markAway(s)
+        }
+
+        private fun markAway(s: Screen) {
+            if (s.top || s.focus) s.awaySince = 0L
+            else if (s.awaySince == 0L) s.awaySince = SystemClock.uptimeMillis()
         }
 
         fun start(context: Context, action: String = ACTION_START) {

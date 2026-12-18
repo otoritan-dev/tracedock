@@ -62,8 +62,8 @@
 - 从本仓库的 **Releases** 下载 APK，在手机上打开。系统会要求允许从该浏览器或文件应用安装
 - 每个版本都附有 APK 的 SHA-256，可用于核对文件
 - **官方获取渠道是本仓库的 Releases（https://github.com/otoritan-dev/tracedock/releases）。** 如果 APK 是别人发给你的（例如私信），请先确认其 SHA-256 与发布说明完全一致再安装
-  - Windows（PowerShell）: `Get-FileHash .\tracedock-v2.2.11.apk -Algorithm SHA256`
-  - macOS／Linux: `shasum -a 256 tracedock-v2.2.11.apk`
+  - Windows（PowerShell）: `Get-FileHash .\tracedock-v2.2.12.apk -Algorithm SHA256`
+  - macOS／Linux: `shasum -a 256 tracedock-v2.2.12.apk`
   - 只有手机时：用手机浏览器打开 Releases 页面并直接下载
 - 发布的 APK 由 GitHub Actions 从标签构建并签名。签名证书 SHA-256：
   `3D:08:B6:31:5F:66:C8:6D:23:D6:0A:CB:57:D1:C5:58:E9:1E:6B:A8:E9:C6:11:1A:D2:04:5C:46:68:CC:0C:06`

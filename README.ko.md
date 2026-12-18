@@ -62,8 +62,8 @@ Android 화면에 떠 있는 앱 전환 바. 바를 손가락으로 밀다가 �
 - 이 저장소의 **Releases**에서 APK를 받아 기기에서 엽니다. 브라우저나 파일 앱의 설치 허용을 요청받습니다
 - 각 릴리스에 APK의 SHA-256을 적어 두었습니다. 파일 확인에 쓰세요
 - **공식 입수처는 이 저장소의 Releases(https://github.com/otoritan-dev/tracedock/releases)입니다.** 다른 사람에게 APK를 받았다면(DM 등) 릴리스 노트의 SHA-256과 모든 자리가 일치하는지 확인한 뒤 설치하세요
-  - Windows(PowerShell): `Get-FileHash .\tracedock-v2.2.11.apk -Algorithm SHA256`
-  - macOS·Linux: `shasum -a 256 tracedock-v2.2.11.apk`
+  - Windows(PowerShell): `Get-FileHash .\tracedock-v2.2.12.apk -Algorithm SHA256`
+  - macOS·Linux: `shasum -a 256 tracedock-v2.2.12.apk`
   - 휴대폰만 있을 때: 휴대폰 브라우저로 Releases 페이지를 열고 거기서 직접 받으세요
 - 릴리스 APK는 태그에서 GitHub Actions가 빌드하고 서명합니다. 서명 인증서 SHA-256:
   `3D:08:B6:31:5F:66:C8:6D:23:D6:0A:CB:57:D1:C5:58:E9:1E:6B:A8:E9:C6:11:1A:D2:04:5C:46:68:CC:0C:06`

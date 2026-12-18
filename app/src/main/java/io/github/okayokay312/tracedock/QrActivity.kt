@@ -53,6 +53,18 @@ class QrActivity : Activity() {
         DockService.screenHidden(this)
     }
 
+    // v2.2.12（041）：ホームへ払って閉じた時に、onPause の後で待たずにバーを戻せるよう、最前面とフォーカスの出入りを知らせる
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        DockService.screenFocus(this, hasFocus)
+    }
+
+    @android.annotation.TargetApi(29)
+    override fun onTopResumedActivityChanged(isTopResumedActivity: Boolean) {
+        super.onTopResumedActivityChanged(isTopResumedActivity)
+        DockService.screenTop(this, isTopResumedActivity)
+    }
+
     private fun header(title: String, sub: String) {
         val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         row.addView(kit.icon(Glyph.Kind.QR, Ui.ACCENT, Ui.ACCENT_SOFT, 44f))
