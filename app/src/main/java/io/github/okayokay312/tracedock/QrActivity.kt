@@ -43,6 +43,16 @@ class QrActivity : Activity() {
         if (intent.getStringExtra(EXTRA_MODE) == MODE_RECEIVE) showReceive() else showShare()
     }
 
+    override fun onResume() {
+        super.onResume()
+        DockService.screenShown(this)
+    }
+
+    override fun onPause() {
+        super.onPause()
+        DockService.screenHidden(this)
+    }
+
     private fun header(title: String, sub: String) {
         val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         row.addView(kit.icon(Glyph.Kind.QR, Ui.ACCENT, Ui.ACCENT_SOFT, 44f))
@@ -164,14 +174,19 @@ object Previews {
      * natural = true（設定画面）：本物と同じ長さ・同じ倍率で描く（縮めない）。枠に収まらなければ横にずらして見る。
      * 縮めると、間隔を広げた分まで縮んで見た目が変わらなくなるため（v2.2 の直し）。濃さもそのまま映す（下に柄を敷いて見せる）。
      * natural = false（ホーム・QR）：枠に収まるように縮める。白い画面でも帯が見えるよう濃さに下限を置く。
+     * straight = true（設定画面、v2.2.9・037）：保存した曲げに関係なく横一直線で描く。設定画面の見本の仕事は大きさ・間隔・色・
+     * 濃さの判断で、曲げが強いと肝心のボタンが見えにくくなるため。形はバーの上で直接変える物なので、見本には映さない。
+     * count > 0（設定画面、v2.2.9・037 の追記）：アイコンをこの数に固定して並べる（登録したアプリを前から使い、足りない分は
+     * 標準のアイコン）。長さも保存した長さを使わず、この数にちょうどの長さにする（長いと間がスカスカ、短いと縮むため）。
      */
-    fun bar(c: Context, ids: List<String>, prefs: Prefs?, s: Share.Settings? = null, natural: Boolean = false): BarView {
+    fun bar(c: Context, ids: List<String>, prefs: Prefs?, s: Share.Settings? = null, natural: Boolean = false, straight: Boolean = false,
+            count: Int = 0): BarView {
         val d = c.resources.displayMetrics.density
         val size = s?.size ?: prefs!!.buttonSizeDp
         val gap = s?.gap ?: prefs!!.spacingDp
         val op = s?.opacity ?: prefs!!.bgOpacityPct
-        val ll = s?.liftL ?: prefs!!.liftLDp
-        val lr = s?.liftR ?: prefs!!.liftRDp
+        val ll = if (straight) 0 else s?.liftL ?: prefs!!.liftLDp
+        val lr = if (straight) 0 else s?.liftR ?: prefs!!.liftRDp
         val len = s?.length ?: prefs!!.lengthDp
         val color = s?.color ?: prefs!!.bandColor
         val v = BarView(c)
@@ -183,14 +198,20 @@ object Previews {
         v.bandRgb = BandColors.of(color)
         v.addLabel = c.getString(R.string.add)
         val pm = c.packageManager
-        val items = ids.mapIndexed { i, id ->
-            val icon = if (Toggles.isToggle(id)) Toggles.icon(id)
+        val shown: List<String?> = if (count > 0) List(count) { ids.getOrNull(it) } else ids
+        val items = shown.mapIndexed { i, id ->
+            val icon = if (id == null) c.getDrawable(android.R.drawable.sym_def_app_icon)
+            else if (Toggles.isToggle(id)) Toggles.icon(id)
             else try { pm.getApplicationIcon(id) } catch (_: Exception) { c.getDrawable(android.R.drawable.sym_def_app_icon) }
             BarView.Item(BarView.Kind.APP, i, id, icon)
         }.ifEmpty { listOf(BarView.Item(BarView.Kind.EMPTY, 0, null, null)) }
         v.items = items
         val screenW = c.resources.displayMetrics.widthPixels
         val minW = BarView.minWidth(size * d, gap * d, d)
+        if (count > 0) {
+            v.configure(BarView.neededWidth(count, size * d, gap * d, d), ll * d, lr * d)
+            return v
+        }
         // 本物（DockService.bandWidth の横置き）と同じ決め方
         val real = maxOf(if (len > 0) len * d else minOf(BarView.neededWidth(items.size, size * d, gap * d, d), maxOf(screenW / 2f, minW)), minW)
         if (natural) {

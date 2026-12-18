@@ -54,6 +54,17 @@ import kotlin.math.roundToInt
  * - 移動中に左・右・下の端へ近づくと、壁に吸い付いてその辺に置かれる（上は対象外）。辺を保存して次も同じ所に出す
  * - 操作しない時間が続くとボタンを薄くする（触るとすぐ戻る。編集中・運転中ロック中は薄くしない）
  * - 枠内の色。編集の受け皿（丸）はバーの中心から見て空いている側（画面の内側）に出す
+ *
+ * v2.2.4 の変更：
+ * - 015：離した時の起動は、離した瞬間に見えていた物で確定する（カルーセルは寄せの動きを止めてから中心のアプリ。
+ *   離す瞬間の横ずれは LIFT_SLACK_DP まで許す。帯の外＝キャンセルの表示にしてから離した時は今まで通りキャンセル）
+ * - 018：吸着のしきい値を 28dp → 12dp（左右・下）。吸着中も保存した曲げのまま、壁の側を押し付けて沿わせる（BarView.press）
+ *
+ * v2.2.5 の変更：
+ * - 020：編集中はバーの窓を画面いっぱいのまま置く（editStage）。取っ手・移動を掴むたびに窓の大きさを変えていて、
+ *   その間の数コマ、バーが消えて別の位置に出てから戻っていた（跳ね）。編集中は窓を変えないので、指にそのまま付いて動く。
+ *   編集中は、バーとその周り以外の所を触っても何も起きない（下のアプリへは届かない）
+ * - 021：なぞりの記録（TraceLog）。1 回のなぞりごとに、離した時に受け取った結果・離した点・吹き出しの中身・バーの置き方を端末内に残す
  */
 class DockService : Service() {
 
@@ -77,6 +88,8 @@ class DockService : Service() {
     private var carouselCenter = 0
     /** アプリを選ぶ画面が前にある間は、バーと受け皿を隠す（グリッドを塞がないように）。 */
     private var suppressed = false
+    /** 設定の「タッチの有効範囲」を開いている間（v2.2.7・027）。バーの周りに有効範囲を見せる。 */
+    private var reachPreview = false
     /** 前回組み立てた時に編集中だったか（編集に入った瞬間を知るため）。 */
     private var builtEdit = false
     /** 編集に入った直後の「1 つずつ動かせる」の手がかりを出している（バーに触れるか編集を終えると消す。v2.2.1）。 */
@@ -87,6 +100,8 @@ class DockService : Service() {
      * その側では画面からはみ出す時だけ、反対側へ寄せる。編集を終えると決め直す。
      */
     private var editSide = SIDE_NONE
+    /** 次に受け皿を出す時、隠しておいてから出す（向きを変えた時。v2.2.5）。 */
+    private var panelFadeIn = false
 
     // 1 本の指の動き（DOWN〜UP）の状態
     private var mode = Mode.NONE
@@ -94,6 +109,8 @@ class DockService : Service() {
     private var downRawY = 0f
     private var downTime = 0L
     private var downS = 0f
+    /** v2.2.9（036）：このなぞりの感度（触れた時に設定から読む。1 で v2.2.8 までと同じ）。 */
+    private var swipeK = 1f
     private var downIndex = -1
     /** 押した時、その項目がカルーセルの中心だったか（中心でなければ、押すと中心へ寄せるだけ。v2.2.1）。 */
     private var downWasCenter = true
@@ -115,16 +132,31 @@ class DockService : Service() {
     private var startLiftL = 0f
     private var startLiftR = 0f
     private var startOrient = BarView.ORIENT_H
-    /** 移動中に吸い付いている辺（Prefs.SNAP_*）。 */
-    private var moveSnap = 0
+    /** 移動中に押し当てている壁（Prefs.SNAP_*）。吸着ではなく、指が壁の先まで押し込んでいる所（v2.2.6・023）。 */
+    private var moveTouch = 0
+    /** 掴んだ時の押し当ての深さ（受け皿の上で元の形に戻して見せる時に使う）。 */
+    private var startDepthX = 0f
+    private var startDepthB = 0f
+    private var startFold = BarView.FOLD_SNAP
     /**
-     * 移動の基準（v2.2.1）。吸着の判定は「保存してある曲げの形（自由な位置での形）」の外枠で行う。
-     * 壁に付いている間は真っ直ぐにして描くので、掴んだ時に壁に付いていたら、曲げた形で壁に付けた位置へ直しておく。
+     * 移動の起点（v2.2.8・031）。沿う壁に付いていたバーは、沿う壁の向きだけ「今の折れ（foldAlong）になる押し込みの所」に置く。
+     * 掴んだ所から指の動きを足すので、掴んだ瞬間に形が跳ばず、壁から引くと折れがほどけてから離れる。
      */
-    private var freeStartAx = 0f
-    private var freeStartAy = 0f
+    private var moveAx0 = 0f
+    private var moveAy0 = 0f
+    /** 真ん中の点が画面の左半分にあるか（掴んだ時から数える。v2.2.8）。 */
+    private var moveLeftHalf = false
+    /** 保存してある曲げ（壁から離れた時の形）。壁との距離は、押し当てていないこの形の外枠で測る。 */
     private var freeLiftL = 0f
     private var freeLiftR = 0f
+    // なぞりの記録（v2.2.5・021）。1 本の指の動きの間だけ持つ
+    private var gMoves = 0
+    private var gLastMoveAt = 0L
+    private var gLastX = 0f
+    private var gLastY = 0f
+    private var gOutside = false
+    private var gPointers = 1
+    private var gBubble = ""
     private val fadeRunnable = Runnable { bar?.faded = true }
     private val longPress = Runnable { onLongPress() }
     private val proj = FloatArray(2)
@@ -137,9 +169,16 @@ class DockService : Service() {
     private val prefListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
         when (key) {
             "moving", "lock_override", "motion_lock" -> handler.post { applyLock() }
+            // v2.2.7（027）：タッチの有効範囲の目盛りを動かしたら、その場で帯（見せている時）と判定を変える
+            "touch_reach", "glove" -> handler.post { applyReach() }
         }
     }
     private val torchListener: () -> Unit = { handler.post { refreshToggleIcons() } }
+    private val brightObserver = object : android.database.ContentObserver(Handler(Looper.getMainLooper())) {
+        override fun onChange(selfChange: Boolean) {
+            if (bar?.items?.any { it.pkg == Toggles.BRIGHTNESS } == true) refreshToggleIcons()
+        }
+    }
 
     override fun attachBaseContext(newBase: Context) = super.attachBaseContext(Lang.wrap(newBase))
 
@@ -151,6 +190,10 @@ class DockService : Service() {
         prefs = Prefs(this)
         prefs.listen(prefListener)
         Toggles.watchTorch(this, torchListener)
+        // v2.2.7（029）：明るさが変わったら（バーでも、通知パネルでも）バーの明るさのアイコンを今の段階に
+        try {
+            contentResolver.registerContentObserver(android.provider.Settings.System.CONTENT_URI, true, brightObserver)
+        } catch (_: Exception) {}
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -162,11 +205,24 @@ class DockService : Service() {
                 stopSelf()
                 return START_NOT_STICKY
             }
+            // v2.2.11：描き直しの頼みは、動いている時だけ受ける。止めている時に届いても開始の処理へ進めない
+            ACTION_REFRESH -> if (!running) { stopSelf(startId); return START_NOT_STICKY }
             ACTION_EDIT -> editMode = true
             ACTION_UNLOCK -> prefs.lockOverride = true
             ACTION_END_EDIT -> editMode = false
-            ACTION_SUPPRESS -> { suppressed = true; applySuppress(); return START_STICKY }
-            ACTION_UNSUPPRESS -> { suppressed = false; applySuppress(); return START_STICKY }
+            ACTION_SUPPRESS -> {
+                handler.removeCallbacks(unsuppress)
+                if (!suppressed) { suppressed = true; applySuppress() }
+                return START_STICKY
+            }
+            ACTION_SHOW_REACH -> { reachPreview = true; bar?.showReach = true; if (bar != null) { rebuild(); return START_STICKY } }
+            ACTION_HIDE_REACH -> { reachPreview = false; bar?.showReach = false; if (bar != null) { rebuild(); return START_STICKY } }
+            ACTION_UNSUPPRESS -> {
+                // v2.2.8（025）：隠す画面どうし（設定の画面から設定の画面・なぞりの記録など）を行き来する間に一瞬出ないよう、少し待って戻す
+                handler.removeCallbacks(unsuppress)
+                handler.postDelayed(unsuppress, UNSUPPRESS_DELAY_MS)
+                return START_STICKY
+            }
         }
         goForeground()
         if (!Overlay.granted(this)) {
@@ -177,6 +233,8 @@ class DockService : Service() {
         prefs.running = true
         running = true
         updateTiles()
+        // v2.2.9（035）：アプリの画面を開いたまま始めた（ホームの開始のボタン・初期設定の最後）時は、閉じるまで隠しておく
+        if (openScreens > 0) { handler.removeCallbacks(unsuppress); suppressed = true }
         if (prefs.motionLock) MotionLock.enable(this)
         locked = computeLocked()
         rebuild()
@@ -192,6 +250,7 @@ class DockService : Service() {
         handler.removeCallbacksAndMessages(null)
         prefs.unlisten(prefListener)
         Toggles.unwatchTorch(torchListener)
+        try { contentResolver.unregisterContentObserver(brightObserver) } catch (_: Exception) {}
         removeAll()
         running = false
         updateTiles()
@@ -245,15 +304,18 @@ class DockService : Service() {
         }
     }
 
+    private val unsuppress = Runnable { if (suppressed && openScreens == 0) { suppressed = false; applySuppress() } }
+
     private fun applySuppress() {
         if (bar == null) { if (!suppressed) rebuild(); return }
         resetGesture()
         bar?.visibility = if (suppressed) View.INVISIBLE else View.VISIBLE
         panel?.visibility = if (suppressed) View.INVISIBLE else View.VISIBLE
         val b = bar ?: return
-        val p = normalParams(b)
+        val p = barWindowParams(b)
+        if (!sameWindow(barParams, p)) { maskWindowSwap(b); update(b, p) }
         barParams = p
-        update(b, p)
+        stage = editStage()
     }
 
     // ---- 運転中ロック ----
@@ -265,7 +327,7 @@ class DockService : Service() {
         val l = computeLocked()
         if (l == locked) return
         locked = l
-        if (l) resetGesture()
+        if (l) { noteInterrupt("lock"); resetGesture() }
         rebuild()
     }
 
@@ -349,6 +411,19 @@ class DockService : Service() {
         else -> BarView.ORIENT_VR
     }
 
+    /** 沿う壁（縦置きは左右、横置きは下）の長さ（v2.2.8）。まっすぐにした帯がこれより長くなる所までは沿わせない。 */
+    private fun alongRoom(screen: Point): Float {
+        val ins = wallInsets()
+        return if (prefs.vertical) screen.y - ins.bottom.toFloat() else screen.x - ins.left - ins.right.toFloat()
+    }
+
+    /** 向き toVertical で沿う壁の長さ（dp）。向きを替える時の長さの上限に使う（v2.2.10・034）。 */
+    private fun roomDp(screen: Point, toVertical: Boolean): Int {
+        val ins = wallInsets()
+        val px = if (toVertical) screen.y - ins.bottom else screen.x - ins.left - ins.right
+        return (px / dp).roundToInt()
+    }
+
     /** 吸着している辺に合わせて真ん中の点を置き直す（box は今の形の外枠）。 */
     private fun snapAnchor(snap: Int, ax: Float, ay: Float, screen: Point, out: FloatArray) {
         val ins = wallInsets()
@@ -373,20 +448,23 @@ class DockService : Service() {
     }
 
     private fun loadIcon(pkg: String) = when {
-        Toggles.isToggle(pkg) -> Toggles.icon(pkg, pkg == Toggles.TORCH && Toggles.torchOn)
+        Toggles.isToggle(pkg) -> Toggles.barIcon(this, pkg)
         else -> try { packageManager.getApplicationIcon(pkg) } catch (_: Exception) { getDrawable(android.R.drawable.sym_def_app_icon) }
     }
 
     private fun refreshToggleIcons() {
         val b = bar ?: return
-        for (it in b.items) if (it.pkg == Toggles.TORCH) it.icon = loadIcon(Toggles.TORCH)
+        for (it in b.items) if (it.pkg == Toggles.TORCH || it.pkg == Toggles.BRIGHTNESS) it.icon = loadIcon(it.pkg)
         b.invalidate()
     }
 
     @SuppressLint("ClickableViewAccessibility")
     private fun rebuild() {
+        noteInterrupt("rebuild")
         resetGesture()
-        hidePanel()
+        // v2.2.5（020）：編集中の組み直し（並べ替え・外す・大きさを変えた後）では受け皿を作り直さず、同じ窓を置き直す
+        // （作り直すと、離すたびに受け皿が数コマ消えて出直していた）。編集を終える時だけ外す
+        if (!editMode) hidePanel()
         goForeground() // 通知の文言（編集中・ロック中）を合わせる
 
         val screen = screenSize()
@@ -410,6 +488,7 @@ class DockService : Service() {
         v.editing = editMode
         v.glove = prefs.glove
         v.touchReachPx = prefs.touchReachDp * dp
+        v.showReach = reachPreview
         v.locked = locked
         v.addLabel = getString(R.string.add)
         v.opacityPct = prefs.bgOpacityPct
@@ -428,9 +507,14 @@ class DockService : Service() {
             else -> screen.x / 2f
         }
         v.orient = orientFor(ax0, screen, snap)
-        // v2.2.1：壁に付いている間は真っ直ぐ（壁と平行に密着）。保存してある曲げは残し、壁から離すと戻る
-        if (snap != 0) v.configure(bandWidth(screen, items.size), 0f, 0f)
-        else v.configure(bandWidth(screen, items.size), prefs.liftLDp * dp, prefs.liftRDp * dp)
+        // v2.2.4（018）：壁に付いている間も保存した曲げのまま。壁の側だけを押し付けて、壁に沿う所を平らに吸い付かせる。
+        // （v2.2.1〜v2.2.3 は真っ直ぐにして密着。）保存してある曲げは変えないので、壁から離すとそのままの形
+        v.press = snap
+        v.foldAlong = prefs.foldPct / 100f
+        v.alongRoom = alongRoom(screen)
+        v.pressDepthX = prefs.pressXDp * dp
+        v.pressDepthB = prefs.pressBDp * dp
+        v.configure(bandWidth(screen, items.size), prefs.liftLDp * dp, prefs.liftRDp * dp)
         v.bounds(box)
         val ay0 = when {
             prefs.posCy >= 0 -> prefs.posCy * screen.y
@@ -442,15 +526,20 @@ class DockService : Service() {
         v.ay = clampY(pt[1], screen)
         v.faded = false
 
-        val p = normalParams(v)
+        val p = barWindowParams(v)
         if (bar == null) {
             wm.addView(v, p)
             bar = v
-        } else {
+        } else if (!sameWindow(barParams, p)) {
+            maskWindowSwap(v)
             update(v, p)
+        } else if (v.alpha < 1f) {
+            // 窓は変わらない（編集を終えたが隠している間など）：消した分だけ戻す
+            v.animate().cancel()
+            v.animate().alpha(1f).setStartDelay(0).setDuration(SWAP_FADE_IN_MS).start()
         }
         barParams = p
-        stage = false
+        stage = editStage()
         v.invalidate()
 
         if (enteringEdit) startReorderTip(v)
@@ -464,6 +553,7 @@ class DockService : Service() {
      * 編集に入った直後の手がかり（v2.2.1）。受け皿の一言を「1 つずつ動かせる」に替える。
      * 並べ替えを一度でもしたら（または REORDER_TIP_MAX 回見せたら）出さない。常に出る物は増やさない（編集中だけ・触れば消える）。
      * v2.2.2（008）：アイコンが持ち上がって入れ替わる見本の動きはやめた（速く見えた）。動かせる状態は、編集中のアイコンの下の青い地で示す
+     * v2.2.4（017）：青い地もやめた。編集中であることは受け皿（ゴミ箱のパネル）と取っ手で伝える
      */
     private fun startReorderTip(v: BarView) {
         if (prefs.reorderLearned || prefs.reorderTipCount >= REORDER_TIP_MAX) return
@@ -490,10 +580,15 @@ class DockService : Service() {
         return if (hi < lo) screen.y / 2f - box.centerY() else ay.coerceIn(lo, hi)
     }
 
-    /** 帯だけを覆う窓。ロック中は触れない窓にして、下のアプリへ指を通す。 */
+    /**
+     * 帯だけを覆う窓。ロック中は触れない窓にして、下のアプリへ指を通す。
+     * v2.2.7（027）：窓はタッチの有効範囲の分だけ広げる（有効範囲の中で触れ始めても反応するように。触れ始めの判定は inReach）。
+     * 有効範囲を見せている間は、目盛りを動かしても窓を変えずに済むよう、いちばん広い有効範囲の分まで広げておく。
+     */
     private fun normalParams(v: BarView): WindowManager.LayoutParams {
         v.bounds(box)
-        val m = 2 * dp
+        val reach = if (reachPreview) Prefs.TOUCH_REACH_MAX * dp * 1.6f else v.reachMargin()
+        val m = 2 * dp + reach
         val x = (v.ax + box.left - m).roundToInt()
         val y = (v.ay + box.top - m).roundToInt()
         val w = (box.width() + m * 2).roundToInt()
@@ -501,22 +596,66 @@ class DockService : Service() {
         return baseParams(x, y, w, h, touchable = !locked && !suppressed)
     }
 
+    /**
+     * 編集中は、バーの窓を画面いっぱいのまま置く（v2.2.5・020）。
+     * 窓の大きさ・位置を変えると、変わる間の数コマ、窓の中身が消えたり、窓の動きと描く位置がずれて別の所に出たりする
+     * （v2.2.4 まで、取っ手や移動で掴むたびに「ぴょんと跳ねる」と見えていた物）。編集中は窓を変えないので起きない。
+     * 隠している間（アプリを選ぶ画面）とロック中は、今まで通り帯だけの窓。
+     */
+    private fun editStage() = editMode && !suppressed && !locked
+
+    private fun stageParams(): WindowManager.LayoutParams {
+        val screen = screenSize()
+        return baseParams(0, 0, screen.x, screen.y, touchable = true)
+    }
+
+    private fun barWindowParams(v: BarView) = if (editStage()) stageParams() else normalParams(v)
+
+    private fun sameWindow(a: WindowManager.LayoutParams?, b: WindowManager.LayoutParams) =
+        a != null && a.x == b.x && a.y == b.y && a.width == b.width && a.height == b.height && a.flags == b.flags && a.alpha == b.alpha
+
+    /**
+     * 窓の大きさ・位置を変える時（編集の外で長押しして掴んだ・離した、編集を終えた）は、変わる間の数コマの消えとずれが
+     * 見えないよう、バーを一度隠して、窓が落ち着いてから SWAP_FADE_IN_MS で戻す（v2.2.5・020）。
+     * 「消えて、別の所に出て、戻る」が「すっと消えて、すっと出る」になる。
+     */
+    private fun maskWindowSwap(v: BarView) {
+        v.animate().cancel()
+        v.alpha = 1f // 「完了」で消した分は戻し、隠しは BarView の中で行う
+        if (v.visibility != View.VISIBLE || v.windowToken == null) return
+        v.hideWhileWindowChanges(SWAP_SETTLE_MS, SWAP_FADE_IN_MS)
+    }
+
+    /** 編集を終える（「完了」）。バーと受け皿をすっと消してから組み直す（v2.2.5・020）。 */
+    private fun endEdit() {
+        editMode = false
+        endReorderTip()
+        panel?.animate()?.alpha(0f)?.setDuration(SWAP_FADE_OUT_MS)?.start()
+        val b = bar
+        if (b == null) { rebuild(); return }
+        b.animate().cancel()
+        b.animate().alpha(0f).setStartDelay(0).setDuration(SWAP_FADE_OUT_MS).withEndAction { rebuild() }.start()
+    }
+
     /** 画面いっぱいの窓にする（移動・長さ・曲げの間）。描く位置は BarView が窓の位置を引いて合わせる。 */
     private fun enterStage() {
         val v = bar ?: return
-        val screen = screenSize()
-        val p = baseParams(0, 0, screen.x, screen.y, touchable = true)
+        if (stage) { v.invalidate(); return } // 編集中は初めから画面いっぱい（窓を変えない）
+        val p = stageParams()
         barParams = p
         stage = true
+        maskWindowSwap(v)
         update(v, p)
         v.invalidate()
     }
 
     private fun exitStage() {
         val v = bar ?: return
+        if (editStage()) return
         val p = normalParams(v)
         barParams = p
         stage = false
+        maskWindowSwap(v)
         update(v, p)
         v.invalidate()
     }
@@ -595,6 +734,18 @@ class DockService : Service() {
         val x = at[0].roundToInt()
         val y = at[1].roundToInt()
         val w = at[2].roundToInt()
+        panel?.let { old ->
+            // 出ている受け皿を置き直す（窓は作り直さない。同じ場所・同じ大きさなら何もしない）
+            old.rotateLabel = getString(if (prefs.vertical) R.string.orient_to_h else R.string.orient_to_v)
+            old.tip = if (reorderTip) getString(R.string.edit_reorder_tip) else ""
+            old.hot = false
+            old.alpha = 1f
+            old.visibility = View.VISIBLE
+            old.invalidate()
+            val np = baseParams(x, y, w, h, touchable = true)
+            if (!sameWindow(panelParams, np)) { update(old, np); panelParams = np }
+            return
+        }
         val v = TrashPanelView(this).apply {
             title = getString(R.string.trash_title)
             hint = getString(R.string.trash_hint)
@@ -610,7 +761,7 @@ class DockService : Service() {
                 MotionEvent.ACTION_UP -> {
                     v.donePressed = false
                     v.rotatePressed = false
-                    if (inDone) { editMode = false; endReorderTip(); buzzLight(); handler.post { rebuild() } }
+                    if (inDone) { buzzLight(); handler.post { endEdit() } }
                     else if (inRotate) { buzzLight(); handler.post { toggleOrientation() } }
                 }
                 MotionEvent.ACTION_CANCEL -> { v.donePressed = false; v.rotatePressed = false }
@@ -618,6 +769,11 @@ class DockService : Service() {
             true
         }
         val p = baseParams(x, y, w, h, touchable = true)
+        if (panelFadeIn) {
+            panelFadeIn = false
+            v.alpha = 0f
+            v.animate().alpha(1f).setStartDelay(PANEL_IN_DELAY_MS).setDuration(SWAP_FADE_IN_MS).start()
+        }
         wm.addView(v, p)
         panel = v
         panelParams = p
@@ -631,8 +787,14 @@ class DockService : Service() {
         val b = bar ?: return
         val screen = screenSize()
         b.bounds(box)
-        prefs.switchOrientation(!prefs.vertical, left = b.ax + box.centerX() < screen.x / 2f)
+        prefs.switchOrientation(!prefs.vertical, left = b.ax + box.centerX() < screen.x / 2f, roomDp = roomDp(screen, !prefs.vertical))
+        b.hideWhileWindowChanges(0L, TURN_FADE_IN_MS)
         editSide = SIDE_NONE // 向きが変わると出せる側も変わるので決め直す
+        // v2.2.5：受け皿は動かさず、いったん外して新しい場所に出し直す（すっと出す）
+        // （受け皿の窓を動かすと、横のままのバーの上をあちこち通るのが見えていた）。
+        // バーの窓は編集中は画面いっぱいのままなので、バーはその場で向きが変わる
+        hidePanel()
+        panelFadeIn = true
         rebuild()
     }
 
@@ -673,8 +835,20 @@ class DockService : Service() {
         when (ev.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 resetGesture()
+                // v2.2.5（020）：編集中は窓が画面いっぱい。バーとその周り（帯だけの窓の大きさ）の外に触れたら何もしない
+                if (stage && editMode && !nearBar(b, ev.rawX, ev.rawY)) return
+                // v2.2.7（027）：編集の外は、タッチの有効範囲（設定で見せる帯と同じ形）の外で触れ始めたら何もしない
+                // （v2.2.6 までは帯の外枠の四角の中ならどこでも反応した。曲げた帯の内側の空き・窓の余白など）
+                if (!editMode && !b.inReach(ev.rawX, ev.rawY)) return
                 wake()
                 endReorderTip()
+                gMoves = 0
+                gLastMoveAt = SystemClock.uptimeMillis()
+                gLastX = ev.rawX
+                gLastY = ev.rawY
+                gOutside = false
+                gPointers = 1
+                gBubble = ""
                 downRawX = ev.rawX
                 downRawY = ev.rawY
                 downTime = SystemClock.uptimeMillis()
@@ -685,6 +859,7 @@ class DockService : Service() {
                 }
                 b.projectRaw(ev.rawX, ev.rawY, proj)
                 downS = proj[0]
+                swipeK = prefs.swipePct / 100f
                 mode = Mode.PENDING
                 downIndex = b.itemAtS(proj[0])
                 downWasCenter = !b.carousel || downIndex == b.centerIndex
@@ -706,7 +881,17 @@ class DockService : Service() {
             MotionEvent.ACTION_MOVE -> {
                 // まとめて届いた途中の点は飛ばし、最新の点だけで描き直す（描くのは次のフレームで 1 回）
                 onMove(b, ev)
+                gMoves++
+                gLastMoveAt = SystemClock.uptimeMillis()
+                gLastX = ev.rawX
+                gLastY = ev.rawY
+                gPointers = max(gPointers, ev.pointerCount)
+                if (mode == Mode.FOLLOW || mode == Mode.SCROLL) {
+                    if (b.outside) gOutside = true
+                    gBubble = bubbleText(b)
+                }
             }
+            MotionEvent.ACTION_POINTER_DOWN -> gPointers = max(gPointers, ev.pointerCount)
             MotionEvent.ACTION_UP -> {
                 handler.removeCallbacks(longPress)
                 onUp(b, ev)
@@ -716,6 +901,10 @@ class DockService : Service() {
             MotionEvent.ACTION_CANCEL -> {
                 handler.removeCallbacks(longPress)
                 val m = mode
+                if (!editMode && (m == Mode.FOLLOW || m == Mode.SCROLL || m == Mode.PENDING)) {
+                    // 指を離す前に取り消しが届いた（端の「戻る」・通知の引き下ろしなど、OS が指を取った）
+                    logTrace(b, TraceLog.CANCEL, m, gLastX, gLastY, "", ev)
+                }
                 resetGesture()
                 scheduleFade()
                 if (m == Mode.MOVE_BAR || m == Mode.RESIZE || m == Mode.DRAG_ITEM) handler.post { rebuild() }
@@ -761,7 +950,7 @@ class DockService : Service() {
             Mode.SCROLL -> {
                 // 帯全体を指と一緒にずらす（芯に沿った距離で）。中心に来た項目が選択中
                 b.projectRaw(ev.rawX, ev.rawY, proj)
-                b.setOffsetNow(startOffset - (proj[0] - downS))
+                b.setOffsetNow(startOffset - (swipeS(proj[0]) - downS))
                 b.outside = !editMode && !b.inBandN(proj[1])
                 val c = b.centerIndex
                 if (c != current) setCurrent(b, c, buzz = !editMode)
@@ -784,22 +973,43 @@ class DockService : Service() {
         when (mode) {
             Mode.PENDING -> {
                 // 雨・手袋モード：ごく短い接触（雨粒の誤検出）はタップにしない
-                if (prefs.glove && SystemClock.uptimeMillis() - downTime < GLOVE_MIN_TAP_MS) return
-                onTap(b, downIndex)
+                if (prefs.glove && SystemClock.uptimeMillis() - downTime < GLOVE_MIN_TAP_MS) {
+                    if (!editMode) logTrace(b, TraceLog.TAP_SHORT, Mode.PENDING, ev.rawX, ev.rawY, "", ev)
+                    return
+                }
+                onTap(b, downIndex, ev)
             }
             Mode.FOLLOW -> {
                 b.projectRaw(ev.rawX, ev.rawY, proj)
-                if (!b.inBandN(proj[1])) return // 帯の外で離した → キャンセル
-                val target = b.itemAtS(proj[0], current).takeIf { it >= 0 } ?: return
-                if (prefs.launchOnPass && launchedInGesture) return
-                launch(b.items[target])
+                // 帯の外で離した → キャンセル
+                if (!releasedInBand(b)) { logTrace(b, TraceLog.OUTSIDE, mode, ev.rawX, ev.rawY, "", ev); return }
+                // v2.2.4（015）：離した点が端の先へ少しはみ出しても、直前まで光っていたアプリで確定する
+                val target = b.itemAtS(proj[0], current).takeIf { it >= 0 } ?: current.takeIf { it >= 0 }
+                if (target == null) { logTrace(b, TraceLog.NO_TARGET, mode, ev.rawX, ev.rawY, "", ev); return }
+                if (prefs.launchOnPass && launchedInGesture) {
+                    logTrace(b, TraceLog.PASSED, mode, ev.rawX, ev.rawY, labelOf(b.items[target].pkg), ev)
+                    return
+                }
+                val ok = launch(b.items[target])
+                logTrace(b, if (ok) TraceLog.LAUNCH else TraceLog.LAUNCH_FAIL, mode, ev.rawX, ev.rawY, labelOf(b.items[target].pkg), ev)
             }
             Mode.SCROLL -> {
+                // v2.2.4（015）：離した瞬間の位置で止め（寄せの動きは残さない）、その時に中心にいるアプリを確定する
+                b.setOffsetNow(b.offset)
                 val c = b.centerIndex
                 carouselCenter = c
                 b.snap()
                 b.projectRaw(ev.rawX, ev.rawY, proj)
-                if (!editMode && b.inBandN(proj[1]) && c >= 0) launch(b.items[c])
+                if (!editMode) {
+                    when {
+                        !releasedInBand(b) -> logTrace(b, TraceLog.OUTSIDE, mode, ev.rawX, ev.rawY, "", ev)
+                        c < 0 -> logTrace(b, TraceLog.NO_TARGET, mode, ev.rawX, ev.rawY, "", ev)
+                        else -> {
+                            val ok = launch(b.items[c])
+                            logTrace(b, if (ok) TraceLog.LAUNCH else TraceLog.LAUNCH_FAIL, mode, ev.rawX, ev.rawY, labelOf(b.items[c].pkg), ev)
+                        }
+                    }
+                }
             }
             Mode.MOVE_BAR -> {
                 val screen = screenSize()
@@ -808,9 +1018,17 @@ class DockService : Service() {
                     editMode = true
                     buzzLight()
                 } else {
-                    prefs.posCx = b.ax / screen.x
-                    prefs.posCy = b.ay / screen.y
-                    prefs.snapEdge = moveSnap
+                    val before = prefs.snapEdge
+                    val rotated = settleMove(b, screen)
+                    if (rotated) {
+                        // 向きを替えた：出せる側も変わるので受け皿を決め直し、新しい所にすっと出す（縦／横のボタンと同じ）
+                        editSide = SIDE_NONE
+                        // v2.2.10（034）：形は前の向きの形から新しい向きの形へ一度に替わる（縦の弧と横の弧は間の形を
+                        // 作れない）。替わった形はその場で一瞬消してから TURN_FADE_IN_MS ですっと出す（形が跳ねて見えないように）
+                        b.hideWhileWindowChanges(0L, TURN_FADE_IN_MS)
+                        if (editMode) { hidePanel(); panelFadeIn = true }
+                    }
+                    if (rotated || prefs.snapEdge and before.inv() != 0) buzzLight()
                 }
                 b.receptacle = null
                 handler.post { rebuild() }
@@ -821,15 +1039,18 @@ class DockService : Service() {
                 if (resizeSide != BarView.HANDLE_MID) prefs.lengthDp = (b.bandLength / dp).roundToInt()
                 val ll = (b.liftLeft / dp).roundToInt()
                 val lr = (b.liftRight / dp).roundToInt()
-                if (prefs.snapEdge == 0 || ll != 0 || lr != 0) {
-                    // v2.2.1：壁に付いたまま曲げた → 曲げを優先して壁から離す（曲げたまま壁に沿わせない）。
+                if (prefs.snapEdge == 0 || ll != prefs.liftLDp || lr != prefs.liftRDp) {
+                    // v2.2.1：壁に付いたまま曲げた → 曲げを優先して壁から離す。
                     // 壁に付いたまま長さだけ変えた時は、保存してある曲げ（離すと戻る形）を消さない
+                    // （v2.2.4：壁に付いている間も保存した曲げのまま描くので、変わったかは保存した値と比べる）
                     prefs.liftLDp = ll
                     prefs.liftRDp = lr
                     prefs.snapEdge = 0
                 }
                 prefs.posCx = b.ax / screen.x
                 prefs.posCy = b.ay / screen.y
+                // v2.2.7（C）：離した時に並べ方を決め直す。替わる時は、止めていた並びから 0.15 秒で移す
+                releaseLayoutLock(b)
                 handler.post { rebuild() }
             }
             Mode.DRAG_ITEM -> {
@@ -853,10 +1074,34 @@ class DockService : Service() {
         }
     }
 
-    private fun onTap(b: BarView, index: Int) {
-        val item = b.items.getOrNull(index) ?: return
+    /**
+     * 離した点（proj[1]）が帯の中か（v2.2.4・015）。速くなぞって止めると、指を上げる瞬間に横へ少しずれやすい
+     * （縦置きの壁の側は余裕が半分しかない）。直前まで帯の中と見せていた時は、離した点だけ LIFT_SLACK_DP の余裕を足す。
+     * 帯の外（キャンセルの表示）にしてから離した時は、今まで通りキャンセル。
+     */
+    /**
+     * v2.2.9（036）：芯に沿った指の位置 s を、なぞりの感度に合わせてカルーセルのずれに使う位置へ直す。触れた所を起点に、
+     * 動いた量を swipeK 倍する（帯はこの分だけずれる。1 個進むのに要る指の移動量は step / swipeK）。感度 100% はそのまま。
+     * 指を追う並び（カルーセルでない時）には使わない：選ぶのは指の下のアプリで、倍率を掛けると光る所が指から離れ、
+     * 大きくすると端の手前で選びが外れ（帯の外の扱い）、小さくすると遠い端まで届かなくなるため。
+     * 帯の上下の判定（inBandN）・なぞりの記録（021）は、本当の指の位置のまま。
+     */
+    private fun swipeS(s: Float) = if (swipeK == 1f) s else downS + (s - downS) * swipeK
+
+    private fun releasedInBand(b: BarView): Boolean =
+        b.inBandN(proj[1]) || (!b.outside && b.inBandN(proj[1], LIFT_SLACK_DP * dp))
+
+    private fun onTap(b: BarView, index: Int, ev: MotionEvent) {
+        val item = b.items.getOrNull(index)
+        if (item == null) {
+            if (!editMode) logTrace(b, TraceLog.NO_TARGET, Mode.PENDING, ev.rawX, ev.rawY, "", ev)
+            return
+        }
         // v2.2.1：カルーセルの前後のアイテムは、押した時に中心へ寄せた。ここでは起動も選ぶ画面も開かない（次に中心を押す・なぞって放す）
-        if (b.carousel && !downWasCenter) return
+        if (b.carousel && !downWasCenter) {
+            if (!editMode) logTrace(b, TraceLog.TAP_CENTER, Mode.PENDING, ev.rawX, ev.rawY, labelOf(item.pkg), ev)
+            return
+        }
         if (editMode) {
             openPicker(item.slot)
             return
@@ -870,7 +1115,8 @@ class DockService : Service() {
             }
             BarView.Kind.APP -> {
                 if (b.carousel) { carouselCenter = index; b.scrollTo(index) }
-                launch(item)
+                val ok = launch(item)
+                logTrace(b, if (ok) TraceLog.TAP else TraceLog.LAUNCH_FAIL, Mode.PENDING, ev.rawX, ev.rawY, labelOf(item.pkg), ev)
             }
         }
     }
@@ -880,6 +1126,7 @@ class DockService : Service() {
     private fun onLongPress() {
         val b = bar ?: return
         if (mode != Mode.PENDING) return
+        if (!editMode) logTrace(b, TraceLog.GRAB, Mode.PENDING, gLastX, gLastY, "", null)
         mode = Mode.MOVE_BAR
         setCurrent(b, -1, buzz = false)
         hideBubble()
@@ -890,21 +1137,32 @@ class DockService : Service() {
         startLen = b.bandLength
         startLiftL = b.liftLeft
         startLiftR = b.liftRight
-        moveSnap = prefs.snapEdge
+        moveTouch = prefs.snapEdge
+        startDepthX = b.pressDepthX
+        startDepthB = b.pressDepthB
+        startFold = b.foldAlong
         freeLiftL = prefs.liftLDp * dp
         freeLiftR = prefs.liftRDp * dp
-        freeStartAx = startAx
-        freeStartAy = startAy
-        if (moveSnap != 0) {
-            // 曲げた形で同じ壁に付けた時の位置を基準にする（引きはがす距離が、形によって変わらないように）
-            b.configure(startLen, freeLiftL, freeLiftR)
+        moveAx0 = b.ax
+        moveAy0 = b.ay
+        val alongNow = prefs.snapEdge and BarView.alongWalls(b.orient)
+        if (alongNow != 0) {
+            val shown = b.press
+            b.press = 0
             b.bounds(box)
-            snapAnchor(moveSnap, startAx, startAy, screenSize(), pt)
-            freeStartAx = pt[0]
-            freeStartAy = pt[1]
-            b.configure(startLen, startLiftL, startLiftR)
-            b.bounds(box)
+            b.press = shown
+            val screen = screenSize()
+            val ins = wallInsets()
+            val want = b.foldAlong * FOLD_FULL_DP * dp
+            when (alongNow) {
+                Prefs.SNAP_LEFT -> moveAx0 = ins.left - box.left - want
+                Prefs.SNAP_RIGHT -> moveAx0 = screen.x - ins.right - box.right + want
+                else -> moveAy0 = screen.y - ins.bottom - box.bottom + want
+            }
         }
+        moveLeftHalf = moveAx0 < screenSize().x / 2f
+        // v2.2.6（023）：壁に付いていたバーは、真ん中の点がそのまま「壁の先へ押し込んだ深さ」の所にある。
+        // 掴んだ所から指の動きをそのまま足すので、壁から引けば折れがほどけ、そのまま離れる（引きはがす重さは無い）
         hidePanel()
         // v2.2.2（006）：受け皿を出す側は掴んだこの時に決めて固定する（編集中は、編集に入った時の側のまま）
         if (!editMode || editSide == SIDE_NONE) editSide = naturalSide(b, screenSize())
@@ -948,8 +1206,12 @@ class DockService : Service() {
     }
 
     /**
-     * 移動（v2.2：壁への吸着）。左・右・下の辺の吸着先に SNAP_IN_DP まで近づくと、その辺へすっと寄ってくっつく。
-     * 離れるには SNAP_OUT_DP 以上引きはがす（境目でがたつかないように）。上の辺は吸着しない。
+     * 移動。v2.2.6（023）：動かしている間は壁に吸着させない（v2.2〜v2.2.5 は近づくと 12dp で吸い付き、
+     * 44dp 引くまで離れなかった）。バーは指にそのまま付いて動く。
+     * 壁の先まで押し込んだ時だけ、押し込んだ分、壁に触れた点から先が壁に沿って折れる。吸着と向き揃えは、離した時に
+     * settleMove で 1 回だけ決める。
+     * v2.2.8（030・031）：沿う壁（縦置きは左右、横置きは下）は、押し込むほど「壁に沿う範囲」が広がり、FOLD_FULL_DP
+     * 押し込むと帯全体が壁に沿ってまっすぐになる（そこでバーが止まる）。角で一緒に付く壁は今まで通り深さで、FOLD_MAX_DP まで。
      */
     private fun moveBar(b: BarView, rawX: Float, rawY: Float) {
         val rec = b.receptacle
@@ -961,57 +1223,160 @@ class DockService : Service() {
         if (hot) {
             // 受け皿の上では、バーは元の場所・元の向きに戻して見せる（放しても動かない）
             b.orient = startOrient
+            b.press = prefs.snapEdge
+            b.foldAlong = startFold
+            b.pressDepthX = startDepthX
+            b.pressDepthB = startDepthB
             b.configure(startLen, startLiftL, startLiftR)
             b.glideTo(startAx, startAy)
-            moveSnap = prefs.snapEdge
+            moveTouch = prefs.snapEdge
             b.invalidate()
             return
         }
         val screen = screenSize()
-        var x = freeStartAx + rawX - downRawX
-        var y = freeStartAy + rawY - downRawY
-        // 縦置きは、画面の左半分なら開いた側を右に、右半分なら左に向ける
-        if (prefs.vertical) b.orient = if (x < screen.x / 2f) BarView.ORIENT_VL else BarView.ORIENT_VR
-        // 吸着の判定は、保存してある曲げの形で（壁から離れた時の形）
+        var x = moveAx0 + rawX - downRawX
+        var y = moveAy0 + rawY - downRawY
+        // 縦置きは、画面の左半分なら開いた側を右に、右半分なら左に向ける。v2.2.8：替えるのは、掴んでから真ん中の点が
+        // 画面の左右の真ん中を越えた時だけ（大きく曲げた帯は、壁に付いたままでも真ん中の点が反対の半分にあり、
+        // v2.2.7 までは掴んで動かした途端に向きが替わって反対の壁へ飛んでいた）
+        val leftHalf = x < screen.x / 2f
+        if (prefs.vertical && leftHalf != moveLeftHalf) b.orient = if (leftHalf) BarView.ORIENT_VL else BarView.ORIENT_VR
+        moveLeftHalf = leftHalf
+        // 壁との距離は、保存してある曲げの形（押し当てない形）の外枠で測る
+        b.press = 0
         b.configure(startLen, freeLiftL, freeLiftR)
         b.bounds(box)
+        val ins = wallInsets()
+        b.alongRoom = alongRoom(screen)
+        val along = BarView.alongWalls(b.orient)
+        var touch = 0
+        fun alignTo(t: Int) {
+            b.bounds(box)
+            if (t and Prefs.SNAP_LEFT != 0) x = ins.left - box.left
+            if (t and Prefs.SNAP_RIGHT != 0) x = screen.x - ins.right - box.right
+            if (t and Prefs.SNAP_BOTTOM != 0) y = screen.y - ins.bottom - box.bottom
+        }
+        // v2.2.8（030・031）沿う壁：押し込んだ分だけ、壁に沿う範囲を広げる。FOLD_FULL_DP 押し込むと帯全体が壁に沿ってまっすぐ
+        // （それより押し込むとバーが止まる）。折った形の外枠の端を壁にそろえる
+        val overL = ins.left - box.left - x
+        val overR = x - (screen.x - ins.right - box.right)
+        val overB = y - (screen.y - ins.bottom - box.bottom)
+        var over = 0f
+        if (along == Prefs.SNAP_BOTTOM) { if (overB > 0f) { touch = Prefs.SNAP_BOTTOM; over = overB } }
+        else if (overL > 0f) { touch = Prefs.SNAP_LEFT; over = overL }
+        else if (overR > 0f) { touch = Prefs.SNAP_RIGHT; over = overR }
+        if (touch != 0) {
+            b.press = touch
+            b.foldAlong = min(1f, over / (FOLD_FULL_DP * dp))
+            alignTo(touch)
+        }
+        // 角で一緒に付く壁（縦置きの下、横置きの左右）：沿う壁で折った後の形から測り、押し込んだ深さの分だけ折る（FOLD_MAX_DP まで）
+        val maxD = FOLD_MAX_DP * dp
+        if (along == Prefs.SNAP_BOTTOM) {
+            val cL = ins.left - box.left - x
+            val cR = x - (screen.x - ins.right - box.right)
+            val c = if (cL > 0f) Prefs.SNAP_LEFT else if (cR > 0f) Prefs.SNAP_RIGHT else 0
+            if (c != 0) {
+                touch = touch or c
+                b.press = touch
+                b.pressDepthX = min(if (c == Prefs.SNAP_LEFT) cL else cR, maxD)
+                alignTo(touch)
+            }
+        } else {
+            val cB = y - (screen.y - ins.bottom - box.bottom)
+            if (cB > 0f) {
+                touch = touch or Prefs.SNAP_BOTTOM
+                b.press = touch
+                b.pressDepthB = min(cB, maxD)
+                alignTo(touch)
+            }
+        }
         x = clampX(x, screen)
         y = clampY(y, screen)
-        val ins = wallInsets()
-        var tL = ins.left - box.left
-        var tR = screen.x - ins.right - box.right
-        var tB = screen.y - ins.bottom - box.bottom
-        fun reach(edge: Int) = (if (moveSnap and edge != 0) SNAP_OUT_DP else SNAP_IN_DP) * dp
-        var snap = 0
-        if (x - tL < reach(Prefs.SNAP_LEFT)) snap = snap or Prefs.SNAP_LEFT
-        else if (tR - x < reach(Prefs.SNAP_RIGHT)) snap = snap or Prefs.SNAP_RIGHT
-        if (tB - y < reach(Prefs.SNAP_BOTTOM)) snap = snap or Prefs.SNAP_BOTTOM
-        if (snap != 0) {
-            // v2.2.1：壁に付いたら曲げを真っ直ぐに戻し、壁と平行に密着させる（曲げたまま沿わせない）
-            b.configure(startLen, 0f, 0f)
-            b.bounds(box)
-            x = clampX(x, screen)
-            y = clampY(y, screen)
-            tL = ins.left - box.left
-            tR = screen.x - ins.right - box.right
-            tB = screen.y - ins.bottom - box.bottom
-        }
-        if (snap and Prefs.SNAP_LEFT != 0) x = tL
-        if (snap and Prefs.SNAP_RIGHT != 0) x = tR
-        if (snap and Prefs.SNAP_BOTTOM != 0) y = tB
-        if (snap != moveSnap) {
-            val gained = snap and moveSnap.inv()
-            b.glideTo(x, y)
-            if (gained != 0) {
-                b.bump(Integer.lowestOneBit(gained))
-                buzzLight()
-            }
-            moveSnap = snap
-        } else {
-            b.ax = x
-            b.ay = y
-        }
+        // 壁に触れ始めた時だけ軽く振動（引き寄せはしない）
+        if (touch and moveTouch.inv() != 0) buzzLight()
+        moveTouch = touch
+        b.ax = x
+        b.ay = y
         b.invalidate()
+    }
+
+    /**
+     * 離した時の吸着と向き揃え（v2.2.6・023）。離した瞬間に 1 回だけ決める。
+     * - 壁までの距離（押し当てない形の外枠から）が RELEASE_SNAP_DP 以下（押し込んでいる時を含む）の壁を「付けた壁」とする
+     * - 横置きで左右の壁だけ、縦置きで上下の壁だけに付けた → その壁に合わせた向き（左右は縦、上下は横）に替えて吸着させる。
+     *   ただし向きを替えるのは、壁までの距離が ALIGN_DP 以下の時だけ（018 の早すぎる吸着を繰り返さないよう、ぎりぎりまで寄せた時だけ）
+     * - それ以外は、付けた壁に今の向きのまま吸着させる（上の壁は吸着しない）。どの壁にも付けていなければ、離した所に置く
+     * 押し込んで離した時は、その深さ（RELEASE の時の折れ）を覚える。少し手前で離して吸着した時は既定の深さ（PRESS_DP）
+     * v2.2.8（030・031）：沿う壁は深さではなく沿う割合を覚える（Prefs.foldPct）。吸着しただけなら FOLD_SNAP（帯の半分が
+     * 壁に沿う）、押し込んで離せば離した時の割合、押し切れば 1（全体がまっすぐ）。離した時の形がそのまま残る
+     */
+    private fun settleMove(b: BarView, screen: Point): Boolean {
+        val alongW = BarView.alongWalls(b.orient)
+        val dragFold = if (moveTouch and alongW != 0) b.foldAlong else 0f
+        val pushedX = if (moveTouch and (Prefs.SNAP_LEFT or Prefs.SNAP_RIGHT) and alongW.inv() != 0) b.pressDepthX else 0f
+        val pushedB = if (moveTouch and Prefs.SNAP_BOTTOM and alongW.inv() != 0) b.pressDepthB else 0f
+        // 沿う壁は折ったまま、角の壁は押し当てない形の外枠を測る（沿う壁で折ると壁に沿って長くなるので、角の壁までの距離は
+        // その形で測る）。見た目（押し当てた形）は組み直すまでそのまま
+        val shown = b.press
+        b.press = shown and alongW
+        b.bounds(box)
+        b.press = shown
+        val ins = wallInsets()
+        // 壁までの距離（負は押し込んでいる）
+        val gL = b.ax + box.left - ins.left
+        val gR = screen.x - ins.right - (b.ax + box.right)
+        val gB = screen.y - ins.bottom - (b.ay + box.bottom)
+        val gT = b.ay + box.top
+        val snapReach = RELEASE_SNAP_DP * dp
+        val alignReach = ALIGN_DP * dp
+        var near = 0
+        if (gL <= snapReach && gL <= gR) near = Prefs.SNAP_LEFT
+        else if (gR <= snapReach) near = Prefs.SNAP_RIGHT
+        if (gB <= snapReach) near = near or Prefs.SNAP_BOTTOM
+        val cx = b.ax + box.centerX()
+        val cy = b.ay + box.centerY()
+        val vertical = prefs.vertical
+        val sides = Prefs.SNAP_LEFT or Prefs.SNAP_RIGHT
+        // 今の向きで沿う壁（縦置きは左右、横置きは下）に付けているか
+        val along = if (vertical) near and sides else near and Prefs.SNAP_BOTTOM
+        val crossH = !vertical && along == 0 && (near and sides) != 0 && min(gL, gR) <= alignReach
+        val crossV = vertical && along == 0 && (((near and Prefs.SNAP_BOTTOM) != 0 && gB <= alignReach) || gT <= alignReach)
+        if (crossH) {
+            // 横置きを左右の壁へ寄せ切った → 縦にして、その壁に付ける（高さは離した所のまま）
+            val left = near and Prefs.SNAP_LEFT != 0
+            // v2.2.10（034）：長さと曲げは向きごとに覚える（縦置きの形に戻す。初めてならまっすぐ）
+            prefs.turnShape(true, roomDp(screen, toVertical = true))
+            prefs.snapEdge = if (left) Prefs.SNAP_LEFT else Prefs.SNAP_RIGHT
+            prefs.posCx = if (left) 0f else 1f
+            prefs.posCy = cy / screen.y
+            prefs.foldPct = (BarView.FOLD_SNAP * 100).roundToInt()
+            return true
+        }
+        if (crossV) {
+            // 縦置きを上下の壁へ寄せ切った → 横にする。下の壁なら下に付け、上の壁なら上の端に置く（上は吸着しない）
+            val bottom = gB <= alignReach && (near and Prefs.SNAP_BOTTOM) != 0
+            // v2.2.10（034）：長さと曲げは向きごとに覚える（横置きの形に戻す。初めてならまっすぐ）
+            prefs.turnShape(false, roomDp(screen, toVertical = false))
+            prefs.snapEdge = if (bottom) Prefs.SNAP_BOTTOM else 0
+            prefs.posCx = cx / screen.x
+            prefs.posCy = if (bottom) 1f else 0f
+            if (bottom) prefs.foldPct = (BarView.FOLD_SNAP * 100).roundToInt()
+            return true
+        }
+        // 今の向きのまま。横置きの左右・縦置きの下は、沿う壁と一緒に付けた時（角）だけ
+        var snap = along
+        if (along != 0) snap = snap or (near and if (vertical) Prefs.SNAP_BOTTOM else sides)
+        prefs.snapEdge = snap
+        prefs.posCx = b.ax / screen.x
+        prefs.posCy = b.ay / screen.y
+        // v2.2.8：沿う壁は、離した時の沿う割合を覚える（押し込まずに吸着した時は FOLD_SNAP）。角の壁は深さ（PRESS_DP 以上）
+        if (snap and alongW != 0) prefs.foldPct = (max(BarView.FOLD_SNAP, dragFold) * 100f).roundToInt()
+        val minD = BarView.PRESS_DP
+        val cross = snap and alongW.inv()
+        if (cross and sides != 0) prefs.pressXDp = max(minD, pushedX / dp).roundToInt()
+        if (cross and Prefs.SNAP_BOTTOM != 0) prefs.pressBDp = max(minD, pushedB / dp).roundToInt()
+        return false
     }
 
     // ---- 編集：端を引っ張って長さと曲げ（D） ----
@@ -1025,6 +1390,8 @@ class DockService : Service() {
         mode = Mode.RESIZE
         resizeSide = side
         b.activeHandle = side
+        // v2.2.7（C）：取っ手を持っている間は、並べ方（カルーセルか等分か）を掴んだ時のまま止める
+        b.layoutLock = b.carousel
         hidePanel()
         startAx = b.ax
         startAy = b.ay
@@ -1104,8 +1471,29 @@ class DockService : Service() {
         }
     }
 
+    /** 取っ手で止めていた並べ方を戻す（v2.2.7・C）。替わる時は今の並びから移す。 */
+    private fun releaseLayoutLock(b: BarView) {
+        val was = b.layoutLock ?: return
+        b.layoutLock = null
+        if (b.carousel != was) {
+            b.layoutLock = was
+            b.beginLayoutTransition()
+            b.layoutLock = null
+        }
+    }
+
+    /** タッチの有効範囲・雨手袋の設定をバーへ移す（v2.2.7・027）。見せている間は窓を変えずに描き直すだけ。 */
+    private fun applyReach() {
+        val b = bar ?: return
+        b.touchReachPx = prefs.touchReachDp * dp
+        b.glove = prefs.glove
+        b.invalidate()
+        if (!reachPreview && !editMode) rebuild()
+    }
+
     private fun resetGesture() {
         handler.removeCallbacks(longPress)
+        bar?.let { releaseLayoutLock(it) }
         bar?.apply {
             selected = -1
             outside = false
@@ -1168,7 +1556,8 @@ class DockService : Service() {
             return
         }
         v.cancelLabel = null
-        v.icon = item.icon?.constantState?.newDrawable()?.mutate() ?: item.icon
+        v.icon = if (item.pkg == Toggles.BRIGHTNESS) Brightness.icon(Brightness.next(this).takeIf { Brightness.canWrite(this) }, !Brightness.canWrite(this))
+        else item.icon?.constantState?.newDrawable()?.mutate() ?: item.icon
         v.label = labelOf(item.pkg)
         v.visibility = View.VISIBLE
     }
@@ -1183,6 +1572,8 @@ class DockService : Service() {
 
     private fun labelOf(pkg: String?): String {
         if (pkg == null) return ""
+        // v2.2.7（029）：明るさは、なぞって選んでいる間「次に切り替わる明るさ」を出す（離すとその明るさ）
+        if (pkg == Toggles.BRIGHTNESS) return Brightness.preview(this)
         if (Toggles.isToggle(pkg)) return Toggles.label(this, pkg)
         return labelCache.getOrPut(pkg) {
             try { packageManager.getApplicationLabel(packageManager.getApplicationInfo(pkg, 0)).toString() } catch (_: Exception) { pkg }
@@ -1196,7 +1587,10 @@ class DockService : Service() {
         b.dragIndex = index
         prefs.reorderLearned = true // 1 つずつ動かせると分かった → 編集に入った時の見本はもう出さない
         val size = (buttonPx * 1.35f).roundToInt()
-        val v = DragIconView(this).apply { icon = item.icon?.constantState?.newDrawable()?.mutate() ?: item.icon }
+        val v = DragIconView(this).apply {
+            icon = item.icon?.constantState?.newDrawable()?.mutate() ?: item.icon
+            spreadFrom = b.spreadOf(index) // v2.2.4（014）：バーの上で広がり始めた白い光の続きから
+        }
         val p = baseParams(0, 0, size, size, touchable = false)
         dragView = v
         dragParams = p
@@ -1221,10 +1615,71 @@ class DockService : Service() {
 
     // ---- 起動・選択 ----
 
-    private fun launch(item: BarView.Item) {
-        val pkg = item.pkg ?: return
+    private fun launch(item: BarView.Item): Boolean {
+        val pkg = item.pkg ?: return false
         val ok = if (Toggles.isToggle(pkg)) Toggles.run(this, pkg) else Apps.launch(this, pkg)
         if (!ok) Toast.makeText(this, R.string.toast_cannot_launch, Toast.LENGTH_SHORT).show()
+        return ok
+    }
+
+    // ---- なぞりの記録（v2.2.5・021） ----
+
+    /** 吹き出しに出している（出すはずの）物。設定で吹き出しを消していても同じ決め方で残す。 */
+    private fun bubbleText(b: BarView): String {
+        val item = b.items.getOrNull(current)
+        return when {
+            item != null && item.kind == BarView.Kind.APP -> labelOf(item.pkg)
+            b.outside -> getString(R.string.bubble_cancel)
+            else -> ""
+        }
+    }
+
+    /** なぞりの途中でバーが組み直された（設定の変更・ロック等）。指の動きはそこで消えるので、記録に残す。 */
+    private fun noteInterrupt(why: String) {
+        val b = bar ?: return
+        if (editMode || (mode != Mode.FOLLOW && mode != Mode.SCROLL && mode != Mode.PENDING)) return
+        logTrace(b, TraceLog.INTERRUPT, mode, gLastX, gLastY, "", null, why)
+    }
+
+    private fun logTrace(b: BarView, result: String, m: Mode, x: Float, y: Float, target: String, ev: MotionEvent?, note: String = "") {
+        try {
+            val now = SystemClock.uptimeMillis()
+            val screen = screenSize()
+            b.projectRaw(x, y, pt)
+            // 帯の真ん中の線からの距離（芯へ落とした値。開いた側が正、壁の側が負。inBandN と同じ物差し）
+            val n = pt[1] / dp
+            val edge = min(x, screen.x - x) / dp
+            var back = false
+            if (Build.VERSION.SDK_INT >= 30) {
+                val g = wm.currentWindowMetrics.windowInsets.getInsets(android.view.WindowInsets.Type.systemGestures())
+                back = x < g.left || x > screen.x - g.right
+            }
+            val flags = ev?.flags ?: 0
+            val extra = listOfNotNull(note.ifEmpty { null }, if (flags and FLAG_CANCELED != 0) "FLAG_CANCELED" else null).joinToString(" ")
+            TraceLog.add(this, TraceLog.Entry(
+                time = System.currentTimeMillis(),
+                result = result,
+                mode = when (m) { Mode.FOLLOW -> "follow"; Mode.SCROLL -> "scroll"; else -> "tap" },
+                bubble = gBubble,
+                target = target,
+                x = x.roundToInt(), y = y.roundToInt(),
+                liftShiftDp = (hypot(x - gLastX, y - gLastY) / dp).roundToInt(),
+                bandOffsetDp = n.roundToInt(),
+                edgeDp = edge.roundToInt(), inBackZone = back,
+                orient = when (b.orient) { BarView.ORIENT_VL -> "vl"; BarView.ORIENT_VR -> "vr"; else -> "h" },
+                snap = prefs.snapEdge, carousel = b.carousel,
+                durMs = (now - downTime).toInt(), moves = gMoves, idleMs = (now - gLastMoveAt).toInt(),
+                wentOutside = gOutside, pointers = gPointers, note = extra,
+            ))
+        } catch (_: Exception) {
+        }
+    }
+
+    /** 帯だけの窓だった時に、その窓の中に入る点か（編集中の画面いっぱいの窓で、外の点を無視するため）。 */
+    private fun nearBar(b: BarView, rawX: Float, rawY: Float): Boolean {
+        b.bounds(box)
+        val m = 2 * dp + b.handleR * 0.5f
+        return rawX >= b.ax + box.left - m && rawX <= b.ax + box.right + m && rawY >= b.ay + box.top - m && rawY <= b.ay + box.bottom + m
     }
 
     private fun openPicker(slot: Int) {
@@ -1267,6 +1722,8 @@ class DockService : Service() {
         const val ACTION_UNLOCK = "$P.UNLOCK"
         const val ACTION_SUPPRESS = "$P.SUPPRESS"
         const val ACTION_UNSUPPRESS = "$P.UNSUPPRESS"
+        const val ACTION_SHOW_REACH = "$P.SHOW_REACH"
+        const val ACTION_HIDE_REACH = "$P.HIDE_REACH"
         private const val CHANNEL = "dock"
         private const val NOTIFY_ID = 1
         private const val LONG_PRESS_MS = 500L
@@ -1285,14 +1742,59 @@ class DockService : Service() {
         private const val BUBBLE_W_DP = 150
         private const val BUBBLE_H_DP = 140
         private const val SNAP_STRAIGHT_DP = 10
-        /** 壁への吸着：この距離まで近づくとくっつき、この距離より引きはがすと離れる（暫定値）。 */
-        private const val SNAP_IN_DP = 28
-        private const val SNAP_OUT_DP = 44
+        /** 離した瞬間の横ずれの余裕（v2.2.4・015）。 */
+        private const val LIFT_SLACK_DP = 16
+        /**
+         * 吸着と向き揃え（v2.2.6・023）。動かしている間は吸着しない。離した時、壁までの距離（押し当てない形の外枠から）が
+         * RELEASE_SNAP_DP 以下なら、その壁に吸着させる。向きを壁に合わせて替える（横置きを左右の壁で縦に、縦置きを上下の壁で横に）
+         * のは ALIGN_DP 以下の時だけ。どちらも実機で調整する値（v2.2.5 までの吸着は、近づくと 12dp で吸い付き、44dp 引くまで離れなかった）
+         */
+        private const val RELEASE_SNAP_DP = 4
+        private const val ALIGN_DP = 4
+        /** 角で一緒に付く壁（縦置きの下、横置きの左右）へ押し込んだ時に折る深さの上限（dp）。これより押し込むとバーが止まる。 */
+        private const val FOLD_MAX_DP = 48
+        /**
+         * 沿う壁（縦置きは左右、横置きは下）へ、帯全体がまっすぐになるまでに押し込む指の距離（dp。v2.2.8・031）。
+         * 帯の長さ・曲げの大きさに依らず、この距離で沿う割合が 0 → 1 になる。実機で調整する値
+         */
+        private const val FOLD_FULL_DP = 40
         private const val MAX_PASSTHROUGH_ALPHA = 0.8f
+        /** 窓を変えた後、隠したまま待つ時間と、戻す時間・消す時間（ms。v2.2.5・020）。 */
+        private const val SWAP_SETTLE_MS = 180L
+        /** 隠していたバーを戻すまで待つ時間（ms。v2.2.8・025）。隠す画面どうしを行き来する間に出ないように。 */
+        private const val UNSUPPRESS_DELAY_MS = 250L
+        private const val SWAP_FADE_IN_MS = 140L
+        private const val SWAP_FADE_OUT_MS = 90L
+        /** 向きが替わった時（v2.2.10・034）、新しい向きの形をすっと出す時間（B・C の並びの移りと同じ 0.15 秒）。 */
+        private const val TURN_FADE_IN_MS = 150L
+        /** 向きを変えた後、受け皿を出し始めるまで（新しい窓が描けるまでの間。ms）。 */
+        private const val PANEL_IN_DELAY_MS = 60L
+        /** MotionEvent.FLAG_CANCELED（Android 13 で公開。離した時に付いていれば、その指は OS に取り消された）。 */
+        private const val FLAG_CANCELED = 0x20
 
         /** 動いているか（タイルの表示に使う）。 */
         @Volatile var running = false
             private set
+
+        /**
+         * v2.2.9（035）：このアプリの画面が前に出ている数。1 つ以上ある間は本物のバーを隠す（v2.2.8 までは設定・アプリを選ぶ・
+         * なぞりの記録・不具合報告の画面だけで、ホームでは出たままだった）。画面どうしを行き来すると、前の画面の onPause（−1）と
+         * 次の画面の onResume（＋1）が続けて来るので、戻すのは UNSUPPRESS_DELAY_MS 待ってから、その時 0 の時だけ。
+         * 同じプロセスの主スレッドだけで読み書きする。
+         */
+        private var openScreens = 0
+
+        /** アプリの画面の onResume から呼ぶ。 */
+        fun screenShown(context: Context) {
+            openScreens++
+            if (running) try { context.startService(Intent(context, DockService::class.java).setAction(ACTION_SUPPRESS)) } catch (_: Exception) {}
+        }
+
+        /** アプリの画面の onPause から呼ぶ。 */
+        fun screenHidden(context: Context) {
+            openScreens = max(0, openScreens - 1)
+            if (running) try { context.startService(Intent(context, DockService::class.java).setAction(ACTION_UNSUPPRESS)) } catch (_: Exception) {}
+        }
 
         fun start(context: Context, action: String = ACTION_START) {
             context.startForegroundService(Intent(context, DockService::class.java).setAction(action))

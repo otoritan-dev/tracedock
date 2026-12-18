@@ -43,6 +43,24 @@ import kotlin.math.sin
  * - 編集中の勝手な動き（見本・アイコンの揺れ・＋の明滅）をやめ、色で状態を示す。青い地＝動かせる、白く光る＝選んでいる（押している）。
  *   赤はゴミ箱（外す）の色なので、選んでいる印には使わない
  *
+ * v2.2.4（014・017）：
+ * - 青い地（動かせる）と、選んでいる物の青く太い枠はやめた。合図は白い光だけ。押した物の周りに、何もない所から
+ *   白い形（v2.2.2 の選んでいる時の形）が徐々に広がる（約 0.3 秒）。離すとすっと消える（約 0.12 秒）
+ * - 編集中の＋の空き枠・掴んだ帯の縁・掴んだ取っ手も青をやめた（白・灰）
+ * - 壁への吸い付き（018）：吸着中も保存した曲げのまま描き、壁の側だけを PRESS_DP 押し付けて切る（壁に沿う所が平らに付く）。
+ *   v2.2.1〜v2.2.3 の「吸着中は真っ直ぐ」はやめた
+ *
+ * v2.2.6（023）：
+ * - 壁に押し当てた所は、切らずに芯ごと折る。壁に触れた点から先が壁に沿って折れ、触れていない所は保存した曲げのまま（fold）
+ *
+ * v2.2.8（030・031）：
+ * - 沿う壁（縦置きは左右、横置きは下）は、深さではなく「帯の長さのうち壁に沿う割合」（foldAlong）で折る。吸着しただけで
+ *   半分（FOLD_SNAP）、押し込むほど広がり、押し切ると帯全体が壁に沿ってまっすぐ。保存した曲げは変えない
+ *
+ * v2.2.7（024・D）：
+ * - アイコン（＋の空き枠も）が帯の縁で切れないよう、置く大きさを帯の形から決める（fitSize）。両端は丸い端の分だけ内側へ寄せ
+ *   （endInset）、曲げて傾いた所・壁で折れた所では、回さないアイコンの角が帯の縁に掛からない大きさまで縮める
+ *
  * 並べ方は 2 通り。収まるときは帯を等分して指の下を拡大（指を追う方式）。収まらないときはカルーセル。
  */
 class BarView(context: Context) : View(context) {
@@ -57,10 +75,28 @@ class BarView(context: Context) : View(context) {
         set(v) {
             field = v
             hl = FloatArray(v.size)
+            lastS = lastS.copyOf(v.size).also { a -> for (k in a.indices) if (k >= lastS.size) a[k] = Float.NaN }
+            lastSize = lastSize.copyOf(v.size)
+            dirty = true
             offset = clampOffset(offset)
             invalidate()
         }
     var editing = false
+        set(v) {
+            if (field == v) return
+            // v2.2.7（B）：編集に入る瞬間は、並び・帯の長さを今の形から移す（＋の空き枠と取っ手はその間に出す）
+            if (v) beginLayoutTransition() else editT = 0f
+            field = v
+            dirty = true
+            invalidate()
+        }
+    /** 編集の見た目の出かた（0〜1。取っ手・アイコンの縮み。v2.2.7・B）。 */
+    private var editT = 0f
+    /**
+     * 取っ手で長さ・曲げを変えている間は、並べ方（カルーセルか等分か）を掴んだ時のまま止める（v2.2.7・C）。
+     * null は止めない。離した時に null に戻すと、並べ方が替わる時は beginLayoutTransition で移す。
+     */
+    var layoutLock: Boolean? = null
         set(v) { if (field != v) { field = v; dirty = true; invalidate() } }
     var addLabel = ""
     var opacityPct = 70
@@ -71,6 +107,7 @@ class BarView(context: Context) : View(context) {
     var buttonPx = 52f
         set(v) { if (field != v) { field = v; dirty = true } }
     var gapPx = 8f
+        set(v) { if (field != v) { field = v; dirty = true } }
     /** 雨・手袋モード：当たりを広く、帯の外の判定をゆるく。 */
     var glove = false
     /** タッチの有効範囲（v2.2.2・010）：帯の縁から外へ、指をボタンの上と見なす距離（px、開いた側。壁の側は半分）。 */
@@ -130,7 +167,7 @@ class BarView(context: Context) : View(context) {
     private var liftL = 0f
     private var liftR = 0f
     private var dirty = true
-    lateinit var track: Track
+    lateinit var track: Core
         private set
     private val bandPath = Path()
     private val bandFill = Path()
@@ -151,6 +188,34 @@ class BarView(context: Context) : View(context) {
         dirty = true
         invalidate()
     }
+
+    /**
+     * 壁への押し当て（Prefs.SNAP_* の組み合わせ）。0 以外の時は、曲げたままの帯を、その壁の側へ押し当てた形にする。
+     * v2.2.6（023）：壁に触れた点から先は、芯ごと壁に沿って折れる（滑らかな曲線ではなく折れ）。壁に触れていない所は
+     * 保存した曲げのまま。外枠（bounds）は押し当てた後の形なので、外枠の端を壁にそろえると、折れた所が壁にぴったり付く。
+     * v2.2.8（030・031）：沿う壁（縦置きは左右、横置きは下）は、帯の長さのうち壁に沿わせる割合 foldAlong（0〜1）で折る。
+     * 1 で帯全体が壁に沿ってまっすぐ。角で一緒に付いた壁（縦置きの下、横置きの左右）は、今まで通り深さ（pressDepthX・
+     * pressDepthB、px）で、沿う壁で折った後の形の端から折る。
+     * （v2.2.4〜v2.2.5 は、芯は動かさず帯の外形だけを壁の線で切っていた。v2.2.6〜v2.2.7 は沿う壁も深さで折っていた）
+     */
+    var press = 0
+        set(v) { if (field != v) { field = v; dirty = true; invalidate() } }
+    var foldAlong = FOLD_SNAP
+        set(v) { if (field != v) { field = v; if (press != 0) { dirty = true; invalidate() } } }
+    /**
+     * 沿う壁の長さ（px。0 は限りなし）。まっすぐにすると帯は曲げた時より長くなる（弧の長さ）ので、大きく曲げた帯は
+     * 画面に入りきらない。その時は、壁に沿う範囲を、帯が壁の長さに入る所までにとどめる（残りは曲げたまま。v2.2.8）。
+     */
+    var alongRoom = 0f
+        set(v) { if (field != v) { field = v; if (press != 0) { dirty = true; invalidate() } } }
+    var pressDepthX = PRESS_DP * dp
+        set(v) { if (field != v) { field = v; if (press != 0) { dirty = true; invalidate() } } }
+    var pressDepthB = PRESS_DP * dp
+        set(v) { if (field != v) { field = v; if (press != 0) { dirty = true; invalidate() } } }
+    private val bandBoxS = RectF()
+    private val foldOutline = Path()
+    /** 押し当てていない時の芯（曲げの設定そのもの）。取っ手で長さ・曲げを変える計算はこちらで行う。 */
+    private lateinit var base: Track
 
     val bandLength get() = bandW
     val liftLeft get() = liftL
@@ -178,44 +243,254 @@ class BarView(context: Context) : View(context) {
         }
     }
 
+    /**
+     * 形を組み立てる。v2.2.7（B）：帯の長さを移している間は、描く形は移っている途中の長さ、外枠（bounds：窓の大きさ・
+     * 吸着の位置を決める）は移った後の長さで作る（途中の外枠で位置を決めると、移り終えた時に壁から離れる）。
+     */
     private fun ensure() {
         if (!dirty) return
         dirty = false
+        val w = if (transAt != 0L && !fromW.isNaN()) fromW + (bandW - fromW) * transE else bandW
+        if (w != bandW) {
+            build(bandW)
+            finalBox.set(box)
+            build(w)
+        } else {
+            build(bandW)
+            finalBox.set(box)
+        }
+    }
+
+    private fun build(bandW: Float) {
         val l = max(1f, bandW - pad * 2)
         val lim = l * MAX_LIFT
-        track = Track(l, liftL.coerceIn(-lim, lim), liftR.coerceIn(-lim, lim))
+        base = Track(l, liftL.coerceIn(-lim, lim), liftR.coerceIn(-lim, lim))
+        track = base
         val h = bandH
         val s0 = h / 2f - pad
-        val s1 = track.length - s0
+        val s1 = base.length - s0
+        when (orient) {
+            ORIENT_VL -> orientMatrix.setValues(floatArrayOf(0f, -1f, 0f, 1f, 0f, 0f, 0f, 0f, 1f))
+            ORIENT_VR -> orientMatrix.setValues(floatArrayOf(0f, 1f, 0f, 1f, 0f, 0f, 0f, 0f, 1f))
+            else -> orientMatrix.reset()
+        }
+        // 外枠（押し当てる前）：芯を細かく見て帯の太さ分ふくらませる
+        localBox.setEmpty()
+        val n = 24
+        for (k in 0..n) {
+            val s = s0 + (max(s1, s0) - s0) * k / n
+            base.point(s, tmp)
+            if (k == 0) localBox.set(tmp[0], tmp[1], tmp[0], tmp[1]) else localBox.union(tmp[0], tmp[1])
+        }
+        localBox.inset(-h / 2f, -h / 2f)
+        orientMatrix.mapRect(bandBoxS, localBox)
+        val folded = press != 0 && s1 > s0
+        if (folded) track = fold(s0, s1, h)
+        bandS0 = s0
+        bandS1 = s1
+        layoutEnds()
+
         bandPath.reset()
         if (s1 > s0) track.addTo(bandPath, s0, s1, tmp)
         else { track.point(track.length / 2f, tmp); bandPath.moveTo(tmp[0], tmp[1]); bandPath.lineTo(tmp[0] + 0.01f, tmp[1]) }
         strokeFor.strokeWidth = h
         bandFill.reset()
         strokeFor.getFillPath(bandPath, bandFill)
-        when (orient) {
-            ORIENT_VL -> orientMatrix.setValues(floatArrayOf(0f, -1f, 0f, 1f, 0f, 0f, 0f, 0f, 1f))
-            ORIENT_VR -> orientMatrix.setValues(floatArrayOf(0f, 1f, 0f, 1f, 0f, 0f, 0f, 0f, 1f))
-            else -> orientMatrix.reset()
-        }
         bandFill.transform(orientMatrix, bandFillS)
-        // 外枠：芯を細かく見て帯の太さ分ふくらませる。編集中は取っ手も入れる
-        localBox.setEmpty()
-        val n = 24
-        var first = true
-        for (k in 0..n) {
-            val s = s0 + (max(s1, s0) - s0) * k / n
-            track.point(s, tmp)
-            if (first) { localBox.set(tmp[0], tmp[1], tmp[0], tmp[1]); first = false } else localBox.union(tmp[0], tmp[1])
-        }
-        localBox.inset(-h / 2f, -h / 2f)
+        if (folded) {
+            // 折れ目で帯の太さが重なる所を 1 つの輪郭にまとめる（掴んだ時の白い縁が帯の中に線を引かないように）
+            foldOutline.reset()
+            foldOutline.op(bandFillS, Path.Op.UNION)
+            bandFillS.set(foldOutline)
+            bandFillS.computeBounds(box, true)
+        } else box.set(bandBoxS)
+        // 編集中は取っ手も入れる
         if (editing) {
             for (side in HANDLES) {
                 handleLocal(side, tmp)
-                localBox.union(tmp[0] - handleR, tmp[1] - handleR, tmp[0] + handleR, tmp[1] + handleR)
+                toScreen(tmp[0], tmp[1], tmp2)
+                box.union(tmp2[0] - handleR, tmp2[1] - handleR, tmp2[0] + handleR, tmp2[1] + handleR)
             }
         }
-        orientMatrix.mapRect(box, localBox)
+    }
+
+    /**
+     * 壁に押し当てた芯（v2.2.6・023、v2.2.8・030・031）。押し当てていない芯を細かい折れ線にして画面の向きで見て、
+     * 壁の線を越える部分を、壁に沿って折る。折った部分の長さは越えた部分の芯の長さと同じ（アイコンの並びが変わらない）。
+     * 壁に沿って進む向きは、開いた側が壁の反対（画面の内側）を向く向き。途中で壁を越えて戻る所（弧のふくらみ）は、
+     * 越えた所が壁に沿ってまっすぐになり、その先は同じ形のままつながる。
+     * - 沿う壁：壁の線は「帯の長さの foldAlong の割合が越える所」。1 なら壁からいちばん遠い点まで越え、全体がまっすぐ
+     * - 角で一緒に付いた壁：沿う壁で折った後の形の端から、深さ（pressDepthX・pressDepthB）の分だけ内側
+     */
+    private fun fold(s0: Float, s1: Float, h: Float): Core {
+        val m = FOLD_SAMPLES
+        var p = FloatArray((m + 1) * 2)
+        for (k in 0..m) {
+            base.point(s0 + (s1 - s0) * k / m, tmp)
+            toScreen(tmp[0], tmp[1], tmp2)
+            p[2 * k] = tmp2[0]
+            p[2 * k + 1] = tmp2[1]
+        }
+        val along = alongWalls(orient)
+        val a = press and along
+        if (a != 0) {
+            // 沿う壁の向きの軸（下の壁なら x、左右の壁なら y）
+            val axisA = if (a == Prefs.SNAP_BOTTOM) 0 else 1
+            val p0 = p
+            fun folded(f: Float) = foldWall(p0, a, foldDepthOf(p0, a, f))
+            var q = folded(foldAlong)
+            if (alongRoom > 0f && spanOf(q, axisA) + h > alongRoom) {
+                // 壁の長さに入る所までの割合を探す（沿う割合が大きいほど帯は壁に沿って長くなる）
+                var lo = 0f
+                var hi = foldAlong
+                repeat(12) {
+                    val mid = (lo + hi) / 2f
+                    if (spanOf(folded(mid), axisA) + h <= alongRoom) lo = mid else hi = mid
+                }
+                q = folded(lo)
+            }
+            p = q
+        }
+        val c = press and along.inv() and (Prefs.SNAP_LEFT or Prefs.SNAP_RIGHT or Prefs.SNAP_BOTTOM)
+        if (c and (Prefs.SNAP_LEFT or Prefs.SNAP_RIGHT) != 0) {
+            val w = c and (Prefs.SNAP_LEFT or Prefs.SNAP_RIGHT)
+            p = foldWall(p, w, min(pressDepthX, spanOf(p, 0) - 1f * dp))
+        }
+        if (c and Prefs.SNAP_BOTTOM != 0) p = foldWall(p, Prefs.SNAP_BOTTOM, min(pressDepthB, spanOf(p, 1) - 1f * dp))
+        // 前後の余白（s0 の手前・s1 の先）を足して、芯の長さと s の始まりを押し当てる前とそろえる
+        val q = FloatArray(p.size + 4)
+        System.arraycopy(p, 0, q, 2, p.size)
+        extend(p, 0, 2, s0, q, 0)
+        extend(p, p.size - 2, p.size - 4, s0, q, q.size - 2)
+        for (i in 0 until q.size / 2) {
+            toLocal(q[2 * i], q[2 * i + 1], tmp)
+            q[2 * i] = tmp[0]
+            q[2 * i + 1] = tmp[1]
+        }
+        return PolyTrack(q)
+    }
+
+    /** 折れ線 p の軸 axis（0 = x、1 = y）の幅。 */
+    private fun spanOf(p: FloatArray, axis: Int): Float {
+        var lo = Float.MAX_VALUE
+        var hi = -Float.MAX_VALUE
+        for (i in 0 until p.size / 2) { val v = p[2 * i + axis]; lo = min(lo, v); hi = max(hi, v) }
+        return hi - lo
+    }
+
+    /**
+     * 帯の長さのうち frac の割合が壁の線を越える深さ（壁にいちばん近い点から測る）。点は芯に沿って等しい間隔なので、
+     * 壁からの距離を並べた frac の所の値。frac = 1 は壁からいちばん遠い点の距離（その点だけ残り、全体が壁に沿う）。
+     */
+    private fun foldDepthOf(p: FloatArray, wall: Int, frac: Float): Float {
+        val f = frac.coerceIn(0f, 1f)
+        if (f <= 0f) return 0f
+        val axis = if (wall == Prefs.SNAP_BOTTOM) 1 else 0
+        val outward = if (wall == Prefs.SNAP_LEFT) -1f else 1f
+        val cnt = p.size / 2
+        var ext = if (outward > 0f) -Float.MAX_VALUE else Float.MAX_VALUE
+        for (i in 0 until cnt) { val v = p[2 * i + axis]; ext = if (outward > 0f) max(ext, v) else min(ext, v) }
+        val dist = FloatArray(cnt) { (ext - p[2 * it + axis]) * outward }
+        dist.sort()
+        val at = f * (cnt - 1)
+        val i0 = at.toInt().coerceAtMost(cnt - 1)
+        val i1 = min(i0 + 1, cnt - 1)
+        return dist[i0] + (dist[i1] - dist[i0]) * (at - i0)
+    }
+
+    /** 折れ線 p（画面の向き）を、壁 wall の側で、いちばん壁に近い所から深さ d の線で折る。 */
+    private fun foldWall(p: FloatArray, wall: Int, d: Float): FloatArray {
+        if (d <= 0f) return p
+        // 開いた側は、進む向き (tx, ty) に対して openSign * (ty, -tx)。縦置きで開いた側が左の時は鏡写しなので逆
+        val openSign = if (orient == ORIENT_VR) -1f else 1f
+        val axis = if (wall == Prefs.SNAP_BOTTOM) 1 else 0
+        val outward = if (wall == Prefs.SNAP_LEFT) -1f else 1f
+        var ext = if (outward > 0f) -Float.MAX_VALUE else Float.MAX_VALUE
+        for (i in 0 until p.size / 2) { val v = p[2 * i + axis]; ext = if (outward > 0f) max(ext, v) else min(ext, v) }
+        val limit = ext - outward * d
+        return when (wall) {
+            Prefs.SNAP_LEFT -> foldAt(p, 0, limit, -1f, 0f, openSign)
+            Prefs.SNAP_RIGHT -> foldAt(p, 0, limit, 1f, 0f, -openSign)
+            else -> foldAt(p, 1, limit, 1f, openSign, 0f)
+        }
+    }
+
+    /** 折れ線 p の端の点 (i) から、隣 (j) と反対の向きへ len だけ延ばした点を out[o] に置く。 */
+    private fun extend(p: FloatArray, i: Int, j: Int, len: Float, out: FloatArray, o: Int) {
+        var dx = p[i] - p[j]
+        var dy = p[i + 1] - p[j + 1]
+        val dl = kotlin.math.hypot(dx, dy)
+        if (dl < 1e-4f) { dx = 0f; dy = 0f } else { dx /= dl; dy /= dl }
+        out[o] = p[i] + dx * len
+        out[o + 1] = p[i + 1] + dy * len
+    }
+
+    /**
+     * 折れ線 p（画面の向き）を、軸 axis（0 = x、1 = y）の線 limit で折る。outward が 1 なら limit より大きい側が壁の向こう、
+     * -1 なら小さい側。(tx, ty) は壁に沿って進む向き（芯が始めから終わりへ進む向き）。
+     */
+    private fun foldAt(p: FloatArray, axis: Int, limit: Float, outward: Float, tx: Float, ty: Float): FloatArray {
+        val cnt = p.size / 2
+        fun beyond(i: Int) = (p[2 * i + axis] - limit) * outward > 0f
+        if ((0 until cnt).none { beyond(it) }) return p
+        val r = ArrayList<Float>(p.size + 8)
+        fun add(x: Float, y: Float) { r.add(x); r.add(y) }
+        // 区間 a→b が limit を横切る点
+        fun cross(a: Int, b: Int, o: FloatArray) {
+            val va = p[2 * a + axis] - limit
+            val vb = p[2 * b + axis] - limit
+            val t = if (va == vb) 0f else va / (va - vb)
+            o[0] = p[2 * a] + (p[2 * b] - p[2 * a]) * t
+            o[1] = p[2 * a + 1] + (p[2 * b + 1] - p[2 * a + 1]) * t
+        }
+        val c1 = FloatArray(2)
+        val c2 = FloatArray(2)
+        var offX = 0f
+        var offY = 0f
+        var i = 0
+        while (i < cnt) {
+            if (!beyond(i)) { add(p[2 * i] + offX, p[2 * i + 1] + offY); i++; continue }
+            var j = i
+            while (j + 1 < cnt && beyond(j + 1)) j++
+            val hasIn = i > 0
+            val hasOut = j < cnt - 1
+            if (!hasIn && !hasOut) {
+                // 全部が壁の向こう（深すぎる）：壁の線へ寄せるだけ
+                for (k in i..j) { if (axis == 0) add(limit, p[2 * k + 1]) else add(p[2 * k], limit) }
+                break
+            }
+            if (hasIn) cross(i - 1, i, c1) else { c1[0] = p[2 * i]; c1[1] = p[2 * i + 1] }
+            if (hasOut) cross(j, j + 1, c2) else { c2[0] = p[2 * j]; c2[1] = p[2 * j + 1] }
+            // 壁の向こうに出た部分の芯の長さ
+            var len = 0f
+            var px = c1[0]
+            var py = c1[1]
+            for (k in i..j) { len += kotlin.math.hypot(p[2 * k] - px, p[2 * k + 1] - py); px = p[2 * k]; py = p[2 * k + 1] }
+            len += kotlin.math.hypot(c2[0] - px, c2[1] - py)
+            when {
+                hasIn && hasOut -> {
+                    // ふくらみ：触れた点から壁に沿ってまっすぐ、その先は同じ形のままずらしてつなぐ
+                    add(c1[0] + offX, c1[1] + offY)
+                    val ex = c1[0] + tx * len
+                    val ey = c1[1] + ty * len
+                    add(ex + offX, ey + offY)
+                    offX += ex - c2[0]
+                    offY += ey - c2[1]
+                }
+                hasIn -> {
+                    // 終わりの側：触れた点から先が壁に沿って折れる
+                    add(c1[0] + offX, c1[1] + offY)
+                    add(c1[0] + tx * len + offX, c1[1] + ty * len + offY)
+                }
+                else -> {
+                    // 始めの側：壁に沿って来て、触れた点で折れて離れていく
+                    add(c2[0] - tx * len, c2[1] - ty * len)
+                    add(c2[0], c2[1])
+                }
+            }
+            i = j + 1
+        }
+        return FloatArray(r.size) { r[it] }
     }
 
     private val strokeFor = Paint().apply {
@@ -225,7 +500,38 @@ class BarView(context: Context) : View(context) {
     }
 
     /** 真ん中の点から見た外枠（窓の大きさを決める）。画面の向き。 */
-    fun bounds(out: RectF) { ensure(); out.set(box) }
+    fun bounds(out: RectF) { ensure(); out.set(finalBox) }
+    private val finalBox = RectF()
+
+    // ---- 並びの移り（v2.2.7・B・C） ----
+
+    /** 最後に描いた各項目の芯の上の位置と大きさ（描かなかった物は NaN）。 */
+    private var lastS = FloatArray(0)
+    private var lastSize = FloatArray(0)
+    /** 移りの始まりの位置・大きさ・帯の長さ。 */
+    private var fromS = FloatArray(0)
+    private var fromSize = FloatArray(0)
+    private var fromW = Float.NaN
+    /** 移りを始めた時刻（0 は移っていない）と、今の進み（0〜1、なめらか）。 */
+    private var transAt = 0L
+    private var transT = 0f
+    private var transE = 1f
+
+    /**
+     * 今描いている並び・帯の長さから、次に組み立てた形へ TRANSITION_MS で移す。編集に入る瞬間（B）と、取っ手を離して
+     * 並べ方が替わる時（C）に使う。新しく増えた項目（編集の＋の空き枠）は、その間に小さい所から出る。
+     */
+    fun beginLayoutTransition() {
+        if (lastS.isEmpty()) return // まだ一度も描いていない
+        fromS = lastS.copyOf()
+        fromSize = lastSize.copyOf()
+        fromW = if (transAt != 0L && !this.fromW.isNaN()) this.fromW + (bandW - this.fromW) * transE else bandW
+        transAt = SystemClock.uptimeMillis()
+        transT = 0f
+        transE = 0f
+        dirty = true
+        invalidate()
+    }
 
     /** 芯の上の M（真ん中の点）の位置。 */
     private fun sMid(): Float { track.project(0f, 0f, tmp2); return tmp2[0] }
@@ -245,7 +551,8 @@ class BarView(context: Context) : View(context) {
         val a = track.angle(s)
         var nx = sin(a)
         var ny = -cos(a)
-        if (ny > 0f) { nx = -nx; ny = -ny }
+        // 折った芯（v2.2.6）は進む向きの左手がそのまま開いた側（壁に沿う所で、手元の上下と向きが合わないため裏返さない）
+        if (ny > 0f && track === base) { nx = -nx; ny = -ny }
         val off = bandH / 2f + handleR * (if (side == HANDLE_MID) 0.75f else 0.55f)
         out[0] += nx * off
         out[1] += ny * off
@@ -261,19 +568,24 @@ class BarView(context: Context) : View(context) {
     /** 芯の両端（手元の座標。真ん中の点が原点）。 */
     fun endLocal(side: Int, out: FloatArray) {
         ensure()
-        track.point(if (side < 0) 0f else track.length, out)
+        // 取っ手で長さ・曲げを変える計算は、押し当てる前の芯で行う
+        base.point(if (side < 0) 0f else base.length, out)
     }
 
     // ---- 並び ----
 
-    private val strip get() = track.length
-    private val cellW get() = if (items.isEmpty()) 0f else strip / items.size
+    /** 並べる長さは押し当てる前の芯で決める（壁に押し当てても並び方・大きさが変わらない）。 */
+    private val strip get() = base.length
+    /** v2.2.7（024）：両端は endInset だけ内側へ寄せてから等分する（カルーセルは寄せない）。 */
+    private val cellW get() = if (items.isEmpty()) 0f else (strip - 2 * endInset) / items.size
     /** 等分した枠に、間隔を必ず残してボタンを置く（v2.2：間隔の設定がそのまま隙間になる）。 */
     private val fitIcon get() = min(buttonPx, cellW - gapPx)
     private val minIcon get() = max(MIN_ICON_DP * dp, buttonPx * 0.55f)
 
     /** 帯の長さに対してボタンが最小の大きさを下回るなら、カルーセル式。 */
-    val carousel: Boolean get() { ensure(); return items.size > 1 && fitIcon < minIcon }
+    val carousel: Boolean get() { ensure(); return layoutLock ?: carouselRaw() }
+    /** 寄せる前の等分で決める（寄せの計算がカルーセルかどうかに依るため）。 */
+    private fun carouselRaw() = items.size > 1 && min(buttonPx, strip / items.size - gapPx) < minIcon
 
     private val step get() = buttonPx * 0.78f + gapPx * 0.5f
 
@@ -305,7 +617,7 @@ class BarView(context: Context) : View(context) {
     /** i 番目の芯の上の位置。 */
     fun itemS(i: Int): Float {
         ensure()
-        return if (carousel) strip / 2f + i * step - offset else cellW * (i + 0.5f)
+        return if (carousel) strip / 2f + i * step - offset else endInset + cellW * (i + 0.5f)
     }
 
     /** 画面の点を、真ん中の点から見た手元の座標にして芯へ落とす（out[0] = s, out[1] = n）。 */
@@ -315,9 +627,14 @@ class BarView(context: Context) : View(context) {
         track.project(tmp2[0], tmp2[1], out)
     }
 
-    /** (s) にある項目（無ければ -1）。current を渡すと、その項目から少し外れても離さない（雨・手袋モード）。 */
+    /**
+     * (s) にある項目（無ければ -1）。current を渡すと、その項目から少し外れても離さない（雨・手袋モード）。
+     * v2.2.7（027）：芯に沿って選べる範囲は、タッチの有効範囲（帯の端の先の広がりまで）と同じ。等分の並びでは、その中なら
+     * いちばん近いアプリ（v2.2.6 までは帯の端から間隔の 1.5 倍まで、かつ枠の幅の半分＋間隔まで）
+     */
     fun itemAtS(s: Float, current: Int = -1): Int {
-        if (items.isEmpty() || s < -gapPx * 1.5f || s > strip + gapPx * 1.5f) return -1
+        ensure()
+        if (items.isEmpty() || s < reachS0() || s > reachS1()) return -1
         if (glove && current in items.indices) {
             val keep = (if (carousel) step else cellW) * 0.5f + GLOVE_HYSTERESIS_DP * dp
             if (abs(s - itemS(current)) <= keep) return current
@@ -328,7 +645,8 @@ class BarView(context: Context) : View(context) {
             val d = abs(s - itemS(i))
             if (d < bestD) { bestD = d; best = i }
         }
-        var reach = if (carousel) step * 0.6f else cellW * 0.5f + gapPx
+        if (!carousel) return best
+        var reach = step * 0.6f
         if (glove) reach *= 1.3f
         return if (bestD <= reach) best else -1
     }
@@ -338,9 +656,95 @@ class BarView(context: Context) : View(context) {
      * v2.2.2（010）：余裕は設定の「タッチの有効範囲」（開いた側はそのまま、壁の側は半分）。
      * v2.2.1 までは開いた側にボタンの大きさ×0.7、壁の側に×0.3 で固定だった（縦置きで指が離れていても選ばれる、の指摘）
      */
-    fun inBandN(n: Float): Boolean {
+    fun inBandN(n: Float, extraPx: Float = 0f): Boolean {
         val k = if (glove) 1.6f else 1f
-        return n <= bandH / 2f + touchReachPx * k && n >= -(bandH / 2f + touchReachPx * 0.5f * k)
+        return n <= bandH / 2f + touchReachPx * k + extraPx && n >= -(bandH / 2f + touchReachPx * 0.5f * k + extraPx)
+    }
+
+    // ---- タッチの有効範囲（v2.2.7・027） ----
+
+    /** 有効範囲の広がり（px）。設定の値。雨・手袋モードは 1.6 倍（inBandN と同じ）。 */
+    private val reachPx get() = touchReachPx * (if (glove) 1.6f else 1f)
+
+    /**
+     * 芯に沿った有効範囲（s の下限・上限）。帯の両端の丸の先から、さらに有効範囲の広がりの分まで。
+     * 開いた側・壁の側の広がりは inBandN。この 2 つで「指をバーの上と見なす所」を決める（判定にも、見せる帯にも同じ数を使う）。
+     */
+    private fun reachS0() = -(pad + reachPx)
+    private fun reachS1() = track.length + pad + reachPx
+
+    /** 画面の点がタッチの有効範囲の中か（触れ始めの判定。v2.2.7・027）。 */
+    fun inReach(rawX: Float, rawY: Float): Boolean {
+        projectRaw(rawX, rawY, tmp)
+        return tmp[0] >= reachS0() && tmp[0] <= reachS1() && inBandN(tmp[1])
+    }
+
+    /** 有効範囲が外枠（bounds）から外へ広がる最大の量（px）。窓をこの分だけ広げる。 */
+    fun reachMargin(reach: Float = reachPx): Float = reach
+
+    /** 有効範囲を見せるか（設定の「タッチの有効範囲」を開いている間だけ。v2.2.7・027）。触れる所は変えない（見せるだけ）。 */
+    var showReach = false
+        set(v) { if (field != v) { field = v; invalidate() } }
+    private val reachPath = Path()
+    private val reachLocal = Path()
+    private val reachFill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.argb(70, 255, 200, 40) }
+    private val reachEdge = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        color = Color.argb(230, 255, 200, 40)
+    }
+
+    /**
+     * 有効範囲の形（画面の向き、真ん中の点が原点）。芯を細かく見て、開いた側へ「帯の太さの半分＋広がり」、壁の側へ
+     * 「帯の太さの半分＋広がりの半分」の所を結ぶ（inBandN・inReach と同じ数）。曲げ・壁での折れにも沿う。
+     */
+    /**
+     * 芯の点 (px, py) から法線の向きへ want だけ離した所が、芯へ投影しても同じ距離（判定と同じ数）になるか確かめ、
+     * ならなければ（深い曲げの内側で、曲げの中心を越える時）なる所まで詰める。描く縁が折り返さないように。
+     */
+    private fun reachOffset(px: Float, py: Float, nx: Float, ny: Float, want: Float): Float {
+        fun ok(o: Float): Boolean {
+            track.project(px + nx * o, py + ny * o, tmp2)
+            return abs(tmp2[1] - o) <= 1.5f * dp
+        }
+        if (ok(want)) return want
+        var lo = 0f
+        var hi = want
+        repeat(8) {
+            val mid = (lo + hi) / 2f
+            if (ok(mid)) lo = mid else hi = mid
+        }
+        return lo
+    }
+
+    private fun buildReach() {
+        reachLocal.reset()
+        val m = 64
+        val s0 = reachS0()
+        val s1 = reachS1()
+        val outer = bandH / 2f + reachPx
+        val inner = -(bandH / 2f + reachPx * 0.5f)
+        val xs = FloatArray((m + 1) * 2)
+        val ys = FloatArray((m + 1) * 2)
+        for (k in 0..m) {
+            val s = s0 + (s1 - s0) * k / m
+            track.point(s, tmp)
+            val a = track.angle(s)
+            var nx = sin(a)
+            var ny = -cos(a)
+            // 開いた側（n が正）の向きを、芯への投影で確かめてそろえる
+            track.project(tmp[0] + nx, tmp[1] + ny, tmp2)
+            if (tmp2[1] < 0f) { nx = -nx; ny = -ny }
+            val px = tmp[0]
+            val py = tmp[1]
+            val o = reachOffset(px, py, nx, ny, outer)
+            val i = reachOffset(px, py, nx, ny, inner)
+            xs[k] = px + nx * o; ys[k] = py + ny * o
+            xs[2 * m + 1 - k] = px + nx * i; ys[2 * m + 1 - k] = py + ny * i
+        }
+        reachLocal.moveTo(xs[0], ys[0])
+        for (k in 1 until xs.size) reachLocal.lineTo(xs[k], ys[k])
+        reachLocal.close()
+        reachLocal.transform(orientMatrix, reachPath)
     }
 
     /** 枠形編集の取っ手（編集中だけ）。HANDLE_LEFT・HANDLE_RIGHT・HANDLE_MID、0 は無し。いちばん近い丸を選ぶ。 */
@@ -355,6 +759,84 @@ class BarView(context: Context) : View(context) {
             if (d < bestD) { bestD = d; best = side }
         }
         return best
+    }
+
+    // ---- アイコンの収まり（v2.2.7・024） ----
+
+    /** 帯の通り道の始まりと終わり（芯の上の s）。帯はこの間を太さの分ふくらませ、両端を丸くした形。 */
+    private var bandS0 = 0f
+    private var bandS1 = 0f
+    /** 等分して並べる時、両端で内側へ寄せる量（芯の長さ方向、px）。 */
+    private var endInset = 0f
+    private val fitP = FloatArray(2)
+    private val fitC = FloatArray(2)
+
+    /**
+     * 等分して並べる時の両端の寄せ（endInset）を決める。帯の端は丸いので、等分の枠の真ん中に置くと、端のアイコンの角が
+     * 丸い端の外へ出る（ボタンを大きくするほど出る。v2.2.6 までの 024 の見切れ）。まっすぐな帯として、端のアイコンの角の丸が
+     * 丸い端の内側に収まる所まで、並べる範囲を内側へ寄せる。曲げで傾いた所・折れた所の収まりは、描く時に fitSize で見る。
+     */
+    private fun layoutEnds() {
+        endInset = 0f
+        val n = items.size
+        if (n < 2 || (layoutLock ?: carouselRaw())) return // 1 個だけの時は真ん中に置くので寄せない
+        val limit = strip / (2f * n)
+        repeat(4) {
+            val want = min(buttonPx, (strip - 2 * endInset) / n - gapPx)
+            val need = bandS0 + capDepth(want)
+            endInset = ((need - strip / (2f * n)) / (1f - 1f / n)).coerceIn(0f, limit)
+        }
+    }
+
+    /** 大きさ size のアイコンの中心を、帯の丸い端の中心から何 px 内側に置けば、角の丸が端の内側に収まるか（まっすぐな帯）。 */
+    private fun capDepth(size: Float): Float = capDepthOf(size, bandH / 2f, FIT_MARGIN_DP * dp)
+
+    /** 手元の点 (x, y) が帯の内側か（帯の縁から margin だけ内側まで）。 */
+    private fun insideBand(x: Float, y: Float, margin: Float): Boolean {
+        val lim = bandH / 2f - margin
+        if (bandS1 <= bandS0) {
+            track.point(track.length / 2f, fitP)
+            return kotlin.math.hypot(x - fitP[0], y - fitP[1]) <= lim
+        }
+        track.project(x, y, fitP)
+        val s = fitP[0]
+        if (s in bandS0..bandS1) return abs(fitP[1]) <= lim
+        track.point(s.coerceIn(bandS0, bandS1), fitP)
+        return kotlin.math.hypot(x - fitP[0], y - fitP[1]) <= lim
+    }
+
+    /**
+     * 芯の s に置いた大きさ size のアイコンが帯の内側に収まるか。アイコンは回さないので、手元の座標でも軸にそろった
+     * 角の丸い四角として見る（角の丸は ICON_CORNER。端末のアイコンの形が丸でも四角寄りでも切れないよう、四角寄りに見る）。
+     */
+    private fun iconFits(s: Float, size: Float): Boolean {
+        track.point(s, fitC)
+        val cx = fitC[0]
+        val cy = fitC[1]
+        val r = size / 2f
+        val rc = r * ICON_CORNER
+        val k = r - rc
+        val m = FIT_MARGIN_DP * dp
+        for (q in 0 until 4) {
+            val sx = if (q == 0 || q == 3) -1f else 1f
+            val sy = if (q < 2) -1f else 1f
+            for (a in CORNER_COS.indices) {
+                if (!insideBand(cx + sx * (k + rc * CORNER_COS[a]), cy + sy * (k + rc * CORNER_SIN[a]), m)) return false
+            }
+        }
+        return true
+    }
+
+    /** 芯の s に置けるアイコンの大きさ（want を上限に、帯の内側に収まる大きさ）。 */
+    private fun fitSize(s: Float, want: Float): Float {
+        if (want <= 0f || iconFits(s, want)) return want
+        var lo = 0f
+        var hi = want
+        repeat(7) {
+            val mid = (lo + hi) / 2f
+            if (iconFits(s, mid)) lo = mid else hi = mid
+        }
+        return lo
     }
 
     // ---- 吸着の見せ方 ----
@@ -375,6 +857,22 @@ class BarView(context: Context) : View(context) {
     fun bump(edge: Int) {
         bumpEdge = edge
         bumpStart = SystemClock.uptimeMillis()
+        invalidate()
+    }
+
+    // ---- 窓を変える間の隠し（v2.2.5・020） ----
+
+    /** 0 以外の間は隠す。この時刻（uptimeMillis）から revealMs かけて戻す。 */
+    private var revealAt = 0L
+    private var revealMs = 1L
+
+    /**
+     * 窓の大きさ・位置を変える間だけ隠し、settleMs 待ってから fadeMs で戻す。
+     * 戻す動きは onDraw の中で時刻から決める（指を動かし続けている間も、描くたびに必ず進む）。
+     */
+    fun hideWhileWindowChanges(settleMs: Long, fadeMs: Long) {
+        revealAt = SystemClock.uptimeMillis() + settleMs
+        revealMs = max(1L, fadeMs)
         invalidate()
     }
 
@@ -405,28 +903,52 @@ class BarView(context: Context) : View(context) {
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         if (!preview) return super.onMeasure(widthMeasureSpec, heightMeasureSpec)
         ensure()
-        val natural = (box.width() + 24 * dp).roundToInt()
+        // v2.2.7（027）：有効範囲を見せる見本は、その広がりの分も入れる
+        val extra = if (showReach) 2 * reachPx else 0f
+        val natural = (box.width() + 24 * dp + extra).roundToInt()
         val w = when {
             previewNatural && MeasureSpec.getMode(widthMeasureSpec) == MeasureSpec.EXACTLY -> MeasureSpec.getSize(widthMeasureSpec)
             previewNatural -> natural
             else -> MeasureSpec.getSize(widthMeasureSpec)
         }
         // 高さを決められた時（設定画面の固定の枠）はそれに従い、真ん中に描く（v2.2.1）
-        val natH = (box.height() + 16 * dp).roundToInt()
+        val natH = (box.height() + 16 * dp + extra).roundToInt()
         val h = if (MeasureSpec.getMode(heightMeasureSpec) == MeasureSpec.EXACTLY) MeasureSpec.getSize(heightMeasureSpec) else natH
         setMeasuredDimension(w, h)
     }
 
     override fun onDraw(canvas: Canvas) {
-        ensure()
         val now = SystemClock.uptimeMillis()
         val dt = if (lastFrame == 0L) 0.016f else ((now - lastFrame).coerceIn(0, 50)) / 1000f
         lastFrame = now
         var animating = false
+        // v2.2.7（B・C）：並びの移りと、編集の見た目の出かた。窓を変える間の隠し（revealAt）の後から始める
+        val hidden = revealAt != 0L && now < revealAt
+        // 進みは描いたコマごとに数え、1 コマで進むのは 1/30 秒まで（窓を足す間などに描画が止まっても、途中を飛ばさない）
+        val adv = min(dt, MAX_FRAME_S) / (TRANSITION_MS / 1000f)
+        if (transAt != 0L) {
+            if (!hidden) transT += adv
+            transE = smooth(transT.coerceIn(0f, 1f))
+            if (transT >= 1f) { transAt = 0L; transE = 1f; fromW = Float.NaN }
+            animating = true
+            dirty = true
+        }
+        val editTarget = if (editing) 1f else 0f
+        if (editT != editTarget && !hidden) {
+            editT = if (editTarget > editT) min(editTarget, editT + adv) else editTarget
+            animating = true
+        }
+        ensure()
 
         for (i in hl.indices) {
             val target = if (i == selected) 1f else 0f
-            if (abs(hl[i] - target) > 0.01f) {
+            if (editing) {
+                // v2.2.4（014）：編集中の白い光は、切り替えずに一定の速さで広げる（消す方は速く）
+                if (hl[i] != target) {
+                    hl[i] = if (target > hl[i]) min(target, hl[i] + dt / EDIT_SPREAD_IN_S) else max(target, hl[i] - dt / EDIT_SPREAD_OUT_S)
+                    animating = true
+                }
+            } else if (abs(hl[i] - target) > 0.01f) {
                 hl[i] += (target - hl[i]) * min(1f, dt * 18f)
                 animating = true
             } else hl[i] = target
@@ -460,8 +982,16 @@ class BarView(context: Context) : View(context) {
             getLocationOnScreen(loc)
             tx = ax + glideX - loc[0]
             ty = ay + glideY - loc[1]
-            receptacle?.let { drawReceptacle(canvas, it, loc) }
         }
+        // 窓を変える間の隠し：待つ間は描かず、そのあと全体を薄い所から戻す
+        var reveal = 1f
+        if (revealAt != 0L) {
+            reveal = ((now - revealAt).toFloat() / revealMs).coerceIn(0f, 1f)
+            if (reveal >= 1f) revealAt = 0L else animating = true
+            if (reveal <= 0f) { postInvalidateOnAnimation(); return }
+        }
+        val layer = if (reveal < 1f) canvas.saveLayerAlpha(null, (reveal * 255).toInt()) else -1
+        receptacle?.let { if (!preview) drawReceptacle(canvas, it, loc) }
         canvas.save()
         canvas.translate(tx, ty)
         if (bumpEdge != 0) {
@@ -479,6 +1009,7 @@ class BarView(context: Context) : View(context) {
         }
         drawBar(canvas, now)
         canvas.restore()
+        if (layer >= 0) canvas.restoreToCount(layer)
 
         if (animating) postInvalidateOnAnimation()
     }
@@ -492,23 +1023,37 @@ class BarView(context: Context) : View(context) {
         // 帯
         val a = (opacityPct.coerceIn(0, 100) * 255 / 100 * mul).toInt()
         bandPaint.color = Color.argb(a, Color.red(bandRgb), Color.green(bandRgb), Color.blue(bandRgb))
+        if (showReach && !editing) {
+            // v2.2.7（027）：タッチの有効範囲。帯の下に半透明の黄色で敷き、縁を点線で
+            buildReach()
+            canvas.drawPath(reachPath, reachFill)
+            reachEdge.strokeWidth = 1.5f * dp
+            reachEdge.pathEffect = DashPathEffect(floatArrayOf(6 * dp, 4 * dp), 0f)
+            canvas.drawPath(reachPath, reachEdge)
+        }
         canvas.drawPath(bandFillS, bandPaint)
         if (grabbed) {
-            strokePaint.color = ACCENT
+            // v2.2.4（014）：掴んだ合図の縁も白（青く囲わない）
+            strokePaint.color = Color.argb(235, 255, 255, 255)
             strokePaint.strokeWidth = 3 * dp
             canvas.drawPath(bandFillS, strokePaint)
         }
 
         // 枠形編集の取っ手（丸いつまみ。どの向きにも引ける）。両端は長さと端の曲げ、中心は中心の持ち上げ
-        if (editing) {
+        if (editing && editT > 0.01f) {
+            // v2.2.7（B）：編集に入る瞬間は、小さく薄い所から TRANSITION_MS で出す
+            val e = smooth(editT)
+            val hr = handleR * (0.5f + 0.5f * e)
             for (side in HANDLES) {
                 handleCenter(side, tmp)
-                fillPaint.color = if (activeHandle == side) ACCENT else Color.argb(240, 60, 70, 90)
-                canvas.drawCircle(tmp[0], tmp[1], handleR, fillPaint)
-                strokePaint.color = Color.argb(200, 255, 255, 255)
+                // v2.2.4（014）：掴んでいる取っ手は青ではなく明るい灰色
+                fillPaint.color = if (activeHandle == side) Color.argb(245, 120, 130, 150) else Color.argb(240, 60, 70, 90)
+                fillPaint.alpha = (fillPaint.alpha * e).toInt()
+                canvas.drawCircle(tmp[0], tmp[1], hr, fillPaint)
+                strokePaint.color = Color.argb((200 * e).toInt(), 255, 255, 255)
                 strokePaint.strokeWidth = 1.5f * dp
-                canvas.drawCircle(tmp[0], tmp[1], handleR, strokePaint)
-                val g = (handleR * 1.2f).roundToInt()
+                canvas.drawCircle(tmp[0], tmp[1], hr, strokePaint)
+                val g = (hr * 1.2f).roundToInt()
                 val glyph = if (side == HANDLE_MID) archGlyph else moveGlyph
                 canvas.save()
                 // 中心の丸の矢印は、引く向き（開いた側）を指す
@@ -524,14 +1069,15 @@ class BarView(context: Context) : View(context) {
         canvas.clipPath(bandFillS)
         val carousel = carousel
         val fit = max(fitIcon, minIcon * 0.5f)
-        fun place(i: Int, s: Float) {
+        fun place(i: Int, s: Float, grow: Float = 1f, fromSz: Float = Float.NaN) {
+            lastS[i] = Float.NaN
             if (s < -step * 2 || s > strip + step * 2) return
             track.point(s, tmp2)
             toScreen(tmp2[0], tmp2[1], tmp)
             val cx = tmp[0]
             val cy = tmp[1]
             var alpha = if (outside || locked) 110 else 255
-            val size: Float
+            var size: Float
             if (carousel) {
                 val d = abs(s - strip / 2f) / step
                 val t = smooth(max(0f, 1f - d))
@@ -540,11 +1086,31 @@ class BarView(context: Context) : View(context) {
             } else {
                 size = min(fit * (1f + 0.18f * hl.getOrElse(i) { 0f }), h - 2 * dp)
             }
+            // v2.2.7（024・D）：帯の縁（丸い端・曲げて傾いた所・壁で折れた所）に掛からない大きさまで縮める。
+            // カルーセルで端へ流れていく物は、縮みながら薄くなって消える（縁で切れて見えない）
+            // 並びの移りの途中（B・C）：大きさも前の大きさから移す。新しく出た物は小さい所から
+            if (!fromSz.isNaN() && fromSz > 0f) size = fromSz + (size - fromSz) * transE
+            if (grow < 1f) { size *= grow; alpha = (alpha * grow).toInt() }
+            val want = size
+            size = fitSize(s, want)
+            if (size < want * 0.75f) alpha = (alpha * max(0f, (size / want - 0.45f) / 0.3f)).toInt()
+            if (alpha <= 0 || size < 2f) return
+            lastS[i] = s
+            lastSize[i] = size
             if (i == dragIndex) alpha = 70
             alpha = (alpha * mul).toInt()
             drawItem(canvas, i, items[i], cx, cy, size, alpha, now)
         }
-        for (i in items.indices) place(i, itemS(i))
+        val moving = transAt != 0L
+        for (i in items.indices) {
+            val s = itemS(i)
+            val from = fromS.getOrElse(i) { Float.NaN }
+            if (!moving) { place(i, s); continue }
+            if (from.isNaN()) {
+                // 新しく出た物（＋の空き枠など）：その場で小さい所から出す
+                place(i, s, transE)
+            } else place(i, from + (s - from) * transE, 1f, fromSize.getOrElse(i) { 0f })
+        }
         canvas.restore()
 
         if (locked) {
@@ -563,7 +1129,8 @@ class BarView(context: Context) : View(context) {
         val rad = r.width() / 2f * (if (receptacleHot) 1.15f else 1f)
         fillPaint.color = if (receptacleHot) Color.argb(250, 30, 170, 100) else Color.argb(235, 30, 34, 44)
         canvas.drawCircle(cx, cy, rad, fillPaint)
-        strokePaint.color = if (receptacleHot) Color.WHITE else ACCENT
+        // v2.2.7（①）：点線は水色ではなく白（編集中の合図は白にそろえる）。上に乗った時は今まで通り緑に白の実線
+        strokePaint.color = if (receptacleHot) Color.WHITE else Color.argb(230, 255, 255, 255)
         strokePaint.strokeWidth = 2.5f * dp
         strokePaint.pathEffect = if (receptacleHot) null else DashPathEffect(floatArrayOf(6 * dp, 4 * dp), 0f)
         canvas.drawCircle(cx, cy, rad - 2 * dp, strokePaint)
@@ -583,22 +1150,24 @@ class BarView(context: Context) : View(context) {
     private fun drawItem(canvas: Canvas, i: Int, item: Item, cx: Float, cy: Float, size: Float, alpha: Int, now: Long) {
         val glow = hl.getOrElse(i) { 0f }
         if (editing && item.kind == Kind.APP) {
-            // v2.2.2（008）：編集中のアイコンは青い地（動かせる）。押している物は白く光る（選んでいる）
-            val s = size * 1.12f
-            rect.set(cx - s / 2f, cy - s / 2f, cx + s / 2f, cy + s / 2f)
+            // v2.2.4（014・017）：青い地・青い枠は描かない。押している物だけ、白い形がアイコンの縁から広がる。
+            // 最終形（on = 1）は v2.2.2 の「選んでいる」の形のまま（白い光の輪＋白い角丸の地＋白い縁）
             val on = if (i == dragIndex) 0f else glow
-            if (on > 0.01f) {
-                val r = size * 0.95f
+            if (on > 0.004f) {
+                val e = smooth(on) // 出だしも終わりもそっと（徐々に広がる）
+                val r = size * (0.5f + 0.45f * e)
                 glowPaint.shader = RadialGradient(cx, cy, r,
-                    intArrayOf(Color.argb((235 * on).toInt(), 255, 255, 255), Color.argb(0, 255, 255, 255)),
+                    intArrayOf(Color.argb((235 * e * alpha / 255f).toInt(), 255, 255, 255), Color.argb(0, 255, 255, 255)),
                     floatArrayOf(0.55f, 1f), Shader.TileMode.CLAMP)
                 canvas.drawCircle(cx, cy, r, glowPaint)
+                val s = size * (0.86f + 0.26f * e)
+                rect.set(cx - s / 2f, cy - s / 2f, cx + s / 2f, cy + s / 2f)
+                fillPaint.color = Color.argb((255 * e * alpha / 255f).toInt(), 255, 255, 255)
+                canvas.drawRoundRect(rect, s * 0.28f, s * 0.28f, fillPaint)
+                strokePaint.color = Color.argb((230 * e * alpha / 255f).toInt(), 255, 255, 255)
+                strokePaint.strokeWidth = 3f * dp * e
+                canvas.drawRoundRect(rect, s * 0.28f, s * 0.28f, strokePaint)
             }
-            fillPaint.color = blend(EDIT_MOVABLE, Color.WHITE, on, alpha)
-            canvas.drawRoundRect(rect, s * 0.28f, s * 0.28f, fillPaint)
-            strokePaint.color = Color.argb(alpha * 230 / 255, 255, 255, 255)
-            strokePaint.strokeWidth = (1.5f + 1.5f * on) * dp
-            canvas.drawRoundRect(rect, s * 0.28f, s * 0.28f, strokePaint)
         } else if (glow > 0.01f && i != dragIndex) {
             val a = (glow * 200).toInt().coerceIn(0, 255)
             val r = size * 0.72f
@@ -613,7 +1182,8 @@ class BarView(context: Context) : View(context) {
             Kind.APP -> {
                 item.icon?.let {
                     // 編集中は地の内側に少し小さく
-                    val half = size / 2f * (if (editing) 0.86f else 1f)
+                    // v2.2.7（B）：編集に入る時の縮みは、出かた（editT）に合わせてなめらかに
+                    val half = size / 2f * (1f - 0.14f * smooth(editT))
                     it.setBounds((cx - half).toInt(), (cy - half).toInt(), (cx + half).toInt(), (cy + half).toInt())
                     it.alpha = alpha
                     it.draw(canvas)
@@ -625,10 +1195,12 @@ class BarView(context: Context) : View(context) {
                 val l = cx - s / 2f
                 val t = cy - s / 2f
                 val a = ((150 + 105 * pulse) * alpha / 255).toInt()
-                fillPaint.color = Color.argb((40 + 50 * pulse).toInt() * alpha / 255, 120, 220, 255)
+                // v2.2.4（017）：編集中の空き枠も白の点線（編集中の画面に青い縁を出さない）。編集の外（1 つも無い時）は今まで通り
+                val rgb = if (editing) Color.WHITE else Color.rgb(120, 220, 255)
+                fillPaint.color = Color.argb((40 + 50 * pulse).toInt() * alpha / 255 / (if (editing) 2 else 1), Color.red(rgb), Color.green(rgb), Color.blue(rgb))
                 rect.set(l, t, l + s, t + s)
                 canvas.drawRoundRect(rect, s * 0.26f, s * 0.26f, fillPaint)
-                strokePaint.color = Color.argb(a, 120, 220, 255)
+                strokePaint.color = Color.argb(a * (if (editing) 200 else 255) / 255, Color.red(rgb), Color.green(rgb), Color.blue(rgb))
                 strokePaint.strokeWidth = 2 * dp
                 strokePaint.pathEffect = DashPathEffect(floatArrayOf(5 * dp, 4 * dp), 0f)
                 canvas.drawRoundRect(rect, s * 0.26f, s * 0.26f, strokePaint)
@@ -653,22 +1225,56 @@ class BarView(context: Context) : View(context) {
 
     private fun smooth(t: Float) = t * t * (3 - 2 * t)
 
-    /** a から b へ t（0〜1）だけ寄せた色に、alpha を掛ける。 */
-    private fun blend(a: Int, b: Int, t: Float, alpha: Int): Int {
-        fun ch(x: Int, y: Int) = (x + (y - x) * t).roundToInt()
-        val al = ch(Color.alpha(a), Color.alpha(b)) * alpha / 255
-        return Color.argb(al, ch(Color.red(a), Color.red(b)), ch(Color.green(a), Color.green(b)), ch(Color.blue(a), Color.blue(b)))
-    }
+    /** i 番目の白い光の広がり（0〜1）。持ち上げたアイコン（DragIconView）を同じ所から続けるため。 */
+    fun spreadOf(i: Int): Float = hl.getOrElse(i) { 0f }
 
     companion object {
         const val MIN_ICON_DP = 28
+        /** アイコンの角の丸（四角の半分の大きさに対する割合）。0 で真四角、1 で丸。収まりは四角寄りで見る（v2.2.7・024）。 */
+        private const val ICON_CORNER = 0.4f
+        /** アイコンと帯の縁の間に必ず残す余白（dp）。 */
+        private const val FIT_MARGIN_DP = 1.5f
+        private val CORNER_COS = floatArrayOf(1f, 0.7071f, 0f)
+        private val CORNER_SIN = floatArrayOf(0f, 0.7071f, 1f)
+
+        /**
+         * 大きさ size のアイコンの中心を、帯の丸い端の中心から何 px 内側に置けば、角の丸が端の内側に収まるか（まっすぐな帯、
+         * 太さの半分 halfH、縁との余白 margin）。負なら端の中心より外に置いても収まる。
+         */
+        fun capDepthOf(size: Float, halfH: Float, margin: Float): Float {
+            val r = size / 2f
+            val rc = r * ICON_CORNER
+            val k = r - rc
+            val room = halfH - margin - rc
+            if (room <= k) return k
+            return k - kotlin.math.sqrt(room * room - k * k)
+        }
         private const val GLOVE_HYSTERESIS_DP = 10
         private const val BUMP_MS = 380f
+        /**
+         * 壁に吸い付いた時に押し当てる深さの既定（dp。v2.2.4・018）。v2.2.6（023）：曲げた帯は、この深さの分だけ壁に
+         * 沿って折れる。壁へさらに押し込んで離すと、その深さを覚える（Prefs.pressXDp・pressBDp）。
+         * v2.2.8：角で一緒に付いた壁（縦置きの下、横置きの左右）だけに使う。沿う壁は FOLD_SNAP・foldAlong
+         */
+        const val PRESS_DP = 8f
+        /**
+         * 沿う壁（縦置きは左右、横置きは下）に吸着した時に、帯の長さのうち壁に沿わせる割合の最小（v2.2.8・030）。
+         * 押し込まずに離して吸着した時はこの割合。押し込んで離した時は、離した時の割合（Prefs.foldPct）を覚える。
+         */
+        const val FOLD_SNAP = 0.5f
+        /** 縦置きは左右、横置きは下が「沿う壁」。 */
+        fun alongWalls(orient: Int) = if (orient == ORIENT_H) Prefs.SNAP_BOTTOM else Prefs.SNAP_LEFT or Prefs.SNAP_RIGHT
+        /** 押し当てた芯を折る時に、押し当てる前の芯を何本の線に分けて見るか。 */
+        private const val FOLD_SAMPLES = 96
         /** 端の持ち上げの上限（芯の横幅に対する割合）。 */
         const val MAX_LIFT = 0.7f
         val ACCENT = Color.rgb(90, 200, 255)
-        /** 編集中の「動かせる」の地（v2.2.2・008）。どの枠内の色の上でも見える明るい青。 */
-        val EDIT_MOVABLE = Color.argb(235, 38, 132, 255)
+        /** 編集中の白い光が広がりきるまで／消えるまで（秒。v2.2.4・014）。 */
+        private const val EDIT_SPREAD_IN_S = 0.30f
+        private const val EDIT_SPREAD_OUT_S = 0.12f
+        /** 並びの移り・編集の見た目の出かたの長さ（ms。v2.2.7・B・C）。 */
+        private const val TRANSITION_MS = 150f
+        private const val MAX_FRAME_S = 1f / 30f
 
         const val ORIENT_H = 0
         const val ORIENT_VL = 1
@@ -681,7 +1287,14 @@ class BarView(context: Context) : View(context) {
 
         /** 登録数 n をボタンの大きさのまま並べるのに要る帯の幅（自動の長さ）。 */
         fun neededWidth(n: Int, buttonPx: Float, gapPx: Float, dp: Float): Float =
-            6 * dp * 2 + max(1, n) * (buttonPx + gapPx)
+            6 * dp * 2 + max(1, n) * (buttonPx + gapPx) + (if (n > 1) 2 * endExtra(buttonPx, gapPx, dp) else 0f)
+
+        /**
+         * v2.2.7（024）：端のアイコンを丸い端の内側に収めるため、帯の両端に足す長さ（px）。等分の枠の真ん中は丸い端の中心から
+         * 間隔の半分だけ内側なので、それで足りない分（ボタンが大きく間隔が狭い時）。
+         */
+        fun endExtra(buttonPx: Float, gapPx: Float, dp: Float): Float =
+            max(0f, capDepthOf(buttonPx, buttonPx / 2f + 6 * dp, FIT_MARGIN_DP * dp) - gapPx / 2f)
 
         /** 枠形編集で縮められる下限（ボタン 1 個）。 */
         fun minWidth(buttonPx: Float, gapPx: Float, dp: Float): Float = neededWidth(1, buttonPx, gapPx, dp)
@@ -695,6 +1308,10 @@ class BarView(context: Context) : View(context) {
  */
 class DragIconView(context: Context) : View(context) {
     var icon: Drawable? = null
+    /** v2.2.4（014）：白い光の広がりの始まり（バーの上で広がり始めていた分から続ける）。 */
+    var spreadFrom = 0f
+        set(v) { field = v; spreadAt = SystemClock.uptimeMillis() }
+    private var spreadAt = SystemClock.uptimeMillis()
     var hot = false
         set(v) {
             if (field == v) return
@@ -728,14 +1345,21 @@ class DragIconView(context: Context) : View(context) {
             animating = u < 1f
         }
         val scale = 1f - 0.28f * k
+        // 白い光：何もない所から最終形へ広がる（バーの上で始まっていればその続きから）
+        val sp = min(1f, spreadFrom + (SystemClock.uptimeMillis() - spreadAt) / 1000f / SPREAD_S)
+        if (sp < 1f) animating = true
+        val e = sp * sp * (3 - 2 * sp)
         canvas.save()
         canvas.rotate(tilt, c, c)
         canvas.scale(scale, scale, c, c)
-        glow.shader = RadialGradient(
-            c, c, c, intArrayOf(Color.argb(200, 255, 255, 255), Color.argb(0, 255, 255, 255)),
-            floatArrayOf(0.55f, 1f), Shader.TileMode.CLAMP
-        )
-        canvas.drawCircle(c, c, c, glow)
+        if (e > 0.004f) {
+            val gr = c * (0.55f + 0.45f * e)
+            glow.shader = RadialGradient(
+                c, c, gr, intArrayOf(Color.argb((200 * e).toInt(), 255, 255, 255), Color.argb(0, 255, 255, 255)),
+                floatArrayOf(0.55f, 1f), Shader.TileMode.CLAMP
+            )
+            canvas.drawCircle(c, c, gr, glow)
+        }
         val s = w * 0.78f
         icon?.let {
             it.setBounds((c - s / 2).toInt(), (c - s / 2).toInt(), (c + s / 2).toInt(), (c + s / 2).toInt())
@@ -750,6 +1374,7 @@ class DragIconView(context: Context) : View(context) {
         private const val HOT_MS = 420f
         private const val BACK_MS = 140f
         private const val HOT_TILT = 16f
+        private const val SPREAD_S = 0.30f
     }
 }
 
@@ -859,8 +1484,9 @@ class TrashPanelView(context: Context) : View(context) {
         canvas.drawText(title, tx, top * 0.5f, text)
         val line = tip.ifEmpty { hint }
         text.isFakeBoldText = tip.isNotEmpty()
-        text.textSize = (if (tip.isNotEmpty()) 12.5f else 11.5f) * dp
-        text.color = if (tip.isNotEmpty()) BarView.ACCENT else Color.argb(220, 255, 255, 255)
+        // v2.2.7（①）：手がかりの一言は水色ではなく白。白だけでは目立たないので、太字のまま字を 1 段上げる（12.5 → 13.5dp）
+        text.textSize = (if (tip.isNotEmpty()) 13.5f else 11.5f) * dp
+        text.color = if (tip.isNotEmpty()) Color.WHITE else Color.argb(220, 255, 255, 255)
         fitText(line, maxW)
         canvas.drawText(line, tx, top * 0.84f, text)
         text.color = Color.WHITE

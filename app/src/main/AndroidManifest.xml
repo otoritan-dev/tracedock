@@ -16,6 +16,11 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- v2.2.3：落とした新しい版を Android のインストール画面へ渡す（利用者が「この提供元を許可」した時だけ使える） -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- v2.2.7（029）：端末スイッチ「画面の明るさ」だけに使う（システムの明るさと自動調整の切り替え）。特別な許可で、
+         利用者が明るさのスイッチを初めて使おうとした時に、説明の画面からシステムの設定へ送って許可してもらう -->
+    <uses-permission
+        android:name="android.permission.WRITE_SETTINGS"
+        tools:ignore="ProtectedPermissions" />
     <!-- 通信の状態は見ない。依存の部品が求めても外す -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" tools:node="remove" />
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" tools:node="remove" />
@@ -71,6 +76,21 @@
             android:name=".SettingsActivity"
             android:exported="false"
             android:label="@string/settings_title" />
+
+        <!-- v2.2.7（029）：明るさのスイッチの許可の説明（許可なしで使おうとした時だけ開く） -->
+        <activity
+            android:name=".BrightnessPermActivity"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:exported="false"
+            android:label="@string/toggle_brightness" />
+
+        <!-- v2.2.7（028）：不具合の報告文を作る画面。送るのは利用者がコピー・共有を選んだ時だけ（アプリは送らない） -->
+        <activity
+            android:name=".ReportActivity"
+            android:exported="false"
+            android:label="@string/report_title"
+            android:windowSoftInputMode="adjustResize" />
 
         <activity
             android:name=".QrActivity"

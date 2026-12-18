@@ -102,6 +102,7 @@ object Share {
         p.lengthDp = s.length; p.liftLDp = s.liftL; p.liftRDp = s.liftR
         p.buttonSizeDp = s.size; p.spacingDp = s.gap; p.bgOpacityPct = s.opacity
         p.vibLevel = s.vib; p.launchOnPass = s.onPass; p.bigPreview = s.preview; p.glove = s.glove
+        p.clearShapeMemory() // v2.2.10（034）：読み込んだ形を正にする（前の向きごとの控えは捨てる）
         p.vertical = s.vertical; p.snapEdge = s.snap; p.bandColor = s.color; p.fadeSec = s.fadeSec; p.fadeLevelPct = s.fadeLevel
     }
 

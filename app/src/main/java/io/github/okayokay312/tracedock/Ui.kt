@@ -189,6 +189,8 @@ class Kit(private val c: Context) {
                 g.setBounds(0, 0, px(22f), px(22f))
                 setCompoundDrawablesRelative(g, null, null, null)
                 compoundDrawablePadding = px(10f)
+                // v2.2.7（②）：絵と字のまとまりをボタンの真ん中に（16 か所のボタンすべて）
+                centerWithIcon = true
             }
             setOnClickListener { onClick() }
         }
@@ -264,6 +266,14 @@ class Kit(private val c: Context) {
 class OneLineText(c: Context) : TextView(c) {
     private var base = 0f
 
+    /**
+     * v2.2.7（②）：左に付けた絵と字を 1 つのまとまりにして、ボタンの真ん中に置く（v2.2.4・016 の言語選択と同じ作り）。
+     * 幅を決められた時、左右の余白を「余った幅の半分」にそろえる（v2.2.6 までは絵がボタンの左端、字が真ん中で離れて見えた）。
+     */
+    var centerWithIcon = false
+    /** 左右の余白の最小（作った時の余白）。 */
+    private var minPadH = -1
+
     init {
         maxLines = 1
         isSingleLine = true
@@ -281,16 +291,31 @@ class OneLineText(c: Context) : TextView(c) {
         if (base == 0f) base = textSize
         super.onMeasure(widthMeasureSpec, heightMeasureSpec)
         if (MeasureSpec.getMode(widthMeasureSpec) == MeasureSpec.UNSPECIFIED) return
-        // 元の大きさで測って、収まる大きさを決める。今と同じなら何もしない（測り直しを繰り返さない）
-        val avail = measuredWidth - totalPaddingLeft - totalPaddingRight
+        val icon = if (centerWithIcon) compoundDrawablesRelative[0] else null
+        if (icon != null && minPadH < 0) minPadH = paddingLeft
+        // 元の大きさで測って、収まる大きさを決める。今と同じなら何もしない（測り直しを繰り返さない）。
+        // まとまりを真ん中に置く時は、広げた余白ではなく作った時の余白で測る（余白を広げた分で字を縮めない）
+        val iconW = if (icon != null) icon.bounds.width() + compoundDrawablePadding else 0
+        val avail = if (icon != null) measuredWidth - minPadH * 2 - iconW else measuredWidth - totalPaddingLeft - totalPaddingRight
         probe.set(paint)
         probe.textSize = base
         val need = probe.measureText(text.toString())
         val target = if (avail > 0 && need > avail) kotlin.math.max(base * 0.6f, base * avail / need * 0.98f) else base
+        var again = false
         if (kotlin.math.abs(textSize - target) > 0.5f) {
             super.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, target)
-            super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+            again = true
         }
+        if (icon != null) {
+            probe.textSize = textSize
+            val group = iconW + kotlin.math.ceil(probe.measureText(text.toString())).toInt()
+            val side = kotlin.math.max(minPadH, (measuredWidth - group) / 2)
+            if (side != paddingLeft || side != paddingRight) {
+                setPadding(side, paddingTop, side, paddingBottom)
+                again = true
+            }
+        }
+        if (again) super.onMeasure(widthMeasureSpec, heightMeasureSpec)
     }
 }
 

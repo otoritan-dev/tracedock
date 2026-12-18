@@ -8,7 +8,7 @@ Ordinary bugs can go to [Issues](../../issues). Do not include personal informat
 
 ## What TraceDock does and does not do
 
-- The only network connection is the update check: it reads this repository's public GitHub releases (`api.github.com`) and, when you tap Install, downloads the APK from GitHub. No account, token or information about you or your phone is sent (fixed User-Agent `TraceDock-update-check`). It can be turned off in Settings, and then nothing connects at all.
+- The only network connection is the update check: it reads this repository's public GitHub releases (`api.github.com`) and, when you tap Install, downloads the APK from GitHub. No account, token or information about you or your phone is sent (fixed User-Agent `TraceDock-update-check`). The automatic check can be turned off in Settings; then TraceDock connects only when you tap “Check now”, or “Install” on a new version it already found.
 - HTTPS only, GitHub hosts only (`api.github.com`, `github.com`, `objects.githubusercontent.com`, `release-assets.githubusercontent.com`). Redirects are followed one by one and stopped if they leave these hosts. Every release build is checked by CI: the permission list must match exactly, cleartext traffic must be off, and the update address must be this repository.
 - Updates are installed through Android's installer only after TraceDock checks that the package name, version and signing certificate match the installed app. Android itself refuses an update signed with a different key.
 - No analytics, ads, crash reporting or remote configuration.

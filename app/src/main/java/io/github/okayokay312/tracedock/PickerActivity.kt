@@ -90,14 +90,19 @@ class PickerActivity : Activity() {
         root.addView(kit.text(getString(R.string.picker_hint), 13f, Ui.SUB).apply { setPadding(kit.px(18f), 0, kit.px(18f), kit.px(8f)) })
 
         // 今のバーの並び（暗い帯の上にアイコン）
+        // v2.2.7（024）：枠ごとに × の分（上に X_DP/2）を取っているので、帯の上の余白はその分だけ削り、上下をそろえる。
+        // 横にずらした時に端のアイコン・＋の枠が帯の丸い端の外へ出ないよう、帯の形で切る（clipToOutline）
         strip = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(kit.px(10f), kit.px(8f), kit.px(10f), kit.px(8f))
+            setPadding(kit.px(STRIP_SIDE_DP), kit.px(STRIP_V_DP), kit.px(STRIP_SIDE_DP), kit.px(STRIP_V_DP + X_DP / 2f))
         }
         stripScroll = HorizontalScrollView(this).apply {
             isHorizontalScrollBarEnabled = false
             background = Ui.rounded(Ui.DARK, 34 * d)
+            clipToOutline = true
+            isHorizontalFadingEdgeEnabled = true
+            setFadingEdgeLength(kit.px(28f))
             addView(strip)
         }
         root.addView(stripScroll, LinearLayout.LayoutParams(-1, -2).apply { setMargins(kit.px(14f), 0, kit.px(14f), kit.px(10f)) })
@@ -175,17 +180,14 @@ class PickerActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
-        dock(DockService.ACTION_SUPPRESS)
+        DockService.screenShown(this)
     }
 
     override fun onPause() {
         super.onPause()
-        dock(DockService.ACTION_UNSUPPRESS)
+        DockService.screenHidden(this)
     }
 
-    private fun dock(action: String) {
-        if (DockService.running) try { startService(Intent(this, DockService::class.java).setAction(action)) } catch (_: Exception) {}
-    }
 
     private fun registered(): List<String> = prefs.slots.filterNotNull()
 
@@ -207,7 +209,7 @@ class PickerActivity : Activity() {
         }
         prefs.slots = list
         view?.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
-        startService(Intent(this, DockService::class.java).setAction(DockService.ACTION_REFRESH))
+        if (DockService.running) startService(Intent(this, DockService::class.java).setAction(DockService.ACTION_REFRESH))
         refreshTop()
         adapter.notifyDataSetChanged()
         if (at < 0 && target >= Prefs.SLOT_COUNT) Toast.makeText(this, R.string.picker_full, Toast.LENGTH_SHORT).show()
@@ -225,7 +227,7 @@ class PickerActivity : Activity() {
         target = i.coerceIn(0, list.size)
         prefs.slots = list
         view?.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
-        startService(Intent(this, DockService::class.java).setAction(DockService.ACTION_REFRESH))
+        if (DockService.running) startService(Intent(this, DockService::class.java).setAction(DockService.ACTION_REFRESH))
         refreshTop()
         adapter.notifyDataSetChanged()
     }
@@ -265,11 +267,7 @@ class PickerActivity : Activity() {
             val cell = FrameLayout(this).apply { addView(f) }
             if (i == target) {
                 // 選んでいる枠の × ：1 回押すと、この枠の登録を外す（後ろの登録は 1 つずつ前へ詰まる）
-                cell.addView(ImageView(this).apply {
-                    setImageDrawable(Glyph(Glyph.Kind.CLOSE, Color.WHITE, Ui.DANGER))
-                    background = Ui.rounded(Color.WHITE, X_DP * d)
-                    val p = kit.px(2f)
-                    setPadding(p, p, p, p)
+                cell.addView(badge(Glyph(Glyph.Kind.CLOSE, Color.WHITE, Ui.DANGER)).apply {
                     contentDescription = getString(R.string.picker_remove)
                     setOnClickListener { v -> removeAt(i, v) }
                 }, FrameLayout.LayoutParams(kit.px(X_DP), kit.px(X_DP), Gravity.TOP or Gravity.END))
@@ -277,13 +275,17 @@ class PickerActivity : Activity() {
             strip.addView(cell, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = kit.px(2f) })
         }
         if (list.size < Prefs.SLOT_COUNT) {
-            // 空き枠（＋）。入れる先なら青い輪
+            // 空き枠（＋）。入れる先なら青い輪。v2.2.7（024）：アプリの枠と同じ作り（× の分の余白は輪の外）にし、
+            // 青い輪が × の余白まで縦に伸びて帯の端からはみ出さないようにした
             val plus = FrameLayout(this).apply {
-                setPadding(kit.px(4f), kit.px(4f + X_DP / 2f), kit.px(4f), kit.px(4f))
-                if (target >= list.size) background = Ui.rounded(Color.TRANSPARENT, 14 * resources.displayMetrics.density, Ui.ACCENT, 3 * resources.displayMetrics.density)
-                addView(ImageView(this@PickerActivity).apply {
-                    setImageDrawable(Glyph(Glyph.Kind.PLUS, Color.WHITE, Color.argb(70, 120, 220, 255)))
-                }, FrameLayout.LayoutParams(size, size))
+                setPadding(0, kit.px(X_DP / 2f), kit.px(X_DP / 2f), 0)
+                addView(FrameLayout(this@PickerActivity).apply {
+                    setPadding(kit.px(4f), kit.px(4f), kit.px(4f), kit.px(4f))
+                    if (target >= list.size) background = Ui.rounded(Color.TRANSPARENT, 14 * d, Ui.ACCENT, 3 * d)
+                    addView(ImageView(this@PickerActivity).apply {
+                        setImageDrawable(Glyph(Glyph.Kind.PLUS, Color.WHITE, Color.argb(70, 120, 220, 255)))
+                    }, FrameLayout.LayoutParams(size, size))
+                })
                 setOnClickListener { target = list.size; refreshTop(); adapter.notifyDataSetChanged() }
             }
             strip.addView(plus)
@@ -302,7 +304,20 @@ class PickerActivity : Activity() {
         }
     }
 
-    /** グリッドの 1 マス（アイコン・名前・登録済みの ✓）。 */
+    /** 並びの × とグリッドの ✓ の丸（v2.2.7・026：同じ大きさ・同じ作り。白い縁の中に色の丸）。 */
+    private fun badge(g: Glyph): ImageView = ImageView(this).apply {
+        setImageDrawable(g)
+        background = Ui.rounded(Color.WHITE, X_DP * resources.displayMetrics.density)
+        val p = kit.px(2f)
+        setPadding(p, p, p, p)
+    }
+
+    /**
+     * グリッドの 1 マス（アイコン・名前・登録済みの ✓）。
+     * v2.2.7（026）：アイコンの枠を中身の大きさにして真ん中に置く（v2.2.6 までは枠がマスの幅いっぱいに広がり、アイコンが左に
+     * 寄って名前の真ん中とずれ、✓ もマスの右端に付いていた）。名前の段は 2 行の高さで固定し、アプリ名と別名は別の行
+     * （改行を入れた 1 つの文では省略の「…」が効かず、3 行目が下の段に食い込んでいた）。
+     */
     private fun cell(icon: android.graphics.drawable.Drawable?, name: String, iconDp: Float): LinearLayout =
         LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -310,26 +325,45 @@ class PickerActivity : Activity() {
             setPadding(0, kit.px(8f), 0, kit.px(6f))
             val f = FrameLayout(this@PickerActivity)
             f.addView(ImageView(this@PickerActivity).apply { setImageDrawable(icon) }, FrameLayout.LayoutParams(kit.px(iconDp), kit.px(iconDp)).apply { setMargins(kit.px(5f), kit.px(5f), kit.px(5f), kit.px(5f)) })
-            f.addView(ImageView(this@PickerActivity).apply {
-                setImageDrawable(Glyph(Glyph.Kind.CHECK, Color.WHITE, Ui.OK))
-                visibility = View.GONE
-            }, FrameLayout.LayoutParams(kit.px(22f), kit.px(22f), Gravity.END or Gravity.TOP))
-            addView(f)
-            addView(kit.text(name, 12f, Ui.TEXT).apply {
-                gravity = Gravity.CENTER
-                maxLines = 2
-                ellipsize = TextUtils.TruncateAt.END
+            f.addView(badge(Glyph(Glyph.Kind.CHECK, Color.WHITE, Ui.OK)).apply { visibility = View.GONE },
+                FrameLayout.LayoutParams(kit.px(X_DP), kit.px(X_DP), Gravity.END or Gravity.TOP))
+            addView(f, LinearLayout.LayoutParams(-2, -2))
+            val names = LinearLayout(this@PickerActivity).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER_HORIZONTAL
                 setPadding(kit.px(4f), kit.px(2f), kit.px(4f), 0)
-            }, LinearLayout.LayoutParams(-1, -2))
+            }
+            fun line() = kit.text("", 12f, Ui.TEXT).apply {
+                gravity = Gravity.CENTER
+                ellipsize = TextUtils.TruncateAt.END
+            }
+            val main = line()
+            names.addView(main, LinearLayout.LayoutParams(-1, -2))
+            names.addView(line().apply { maxLines = 1 }, LinearLayout.LayoutParams(-1, -2))
+            addView(names, LinearLayout.LayoutParams(-1, main.lineHeight * 2 + kit.px(2f)))
+            bindName(this, name)
         }
+
+    /** 名前の段：「名前」だけなら 2 行まで、「名前\n別名」なら 1 行ずつ。 */
+    private fun bindName(c: LinearLayout, name: String) {
+        val names = c.getChildAt(1) as LinearLayout
+        val main = names.getChildAt(0) as TextView
+        val sub = names.getChildAt(1) as TextView
+        val parts = name.split('\n', limit = 2)
+        main.text = parts[0]
+        main.maxLines = if (parts.size > 1) 1 else 2
+        sub.text = parts.getOrElse(1) { "" }
+        sub.visibility = if (parts.size > 1) View.VISIBLE else View.GONE
+    }
 
     private fun bindCell(c: LinearLayout, icon: android.graphics.drawable.Drawable?, name: String, on: Boolean) {
         val f = c.getChildAt(0) as FrameLayout
         (f.getChildAt(0) as ImageView).setImageDrawable(icon)
         f.getChildAt(1).visibility = if (on) View.VISIBLE else View.GONE
-        val t = c.getChildAt(1) as TextView
-        t.text = name
-        t.setTextColor(if (on) Ui.OK else Ui.TEXT)
+        bindName(c, name)
+        val names = c.getChildAt(1) as LinearLayout
+        (names.getChildAt(0) as TextView).setTextColor(if (on) Ui.OK else Ui.TEXT)
+        (names.getChildAt(1) as TextView).setTextColor(if (on) Ui.OK else Ui.SUB)
         c.background = if (on) Ui.rounded(Ui.OK_SOFT, 16 * resources.displayMetrics.density) else null
     }
 
@@ -368,6 +402,9 @@ class PickerActivity : Activity() {
         const val EXTRA_SLOT = "slot"
         /** 並びの × の大きさ（dp）。 */
         private const val X_DP = 24f
+        /** 並びの帯の左右の余白と、上下の余白（× の分を除いた所。v2.2.7・024）。 */
+        private const val STRIP_SIDE_DP = 14f
+        private const val STRIP_V_DP = 6f
         /** × で外した直後、次の × を受け付けない時間（ms）。 */
         private const val REMOVE_GUARD_MS = 600L
         private const val STATE_TARGET = "target"

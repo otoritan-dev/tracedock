@@ -8,6 +8,7 @@ import android.graphics.Color
 import android.os.Bundle
 import android.view.Gravity
 import android.view.View
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -75,9 +76,15 @@ class SetupActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        DockService.screenShown(this)
         check()
         root.postDelayed({ check() }, 600)
         root.postDelayed({ check() }, 2000)
+    }
+
+    override fun onPause() {
+        super.onPause()
+        DockService.screenHidden(this)
     }
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
@@ -224,17 +231,19 @@ class SetupActivity : Activity() {
             for (k in rowStart until minOf(rowStart + 2, options.size)) {
                 val (tag, name) = options[k]
                 val sel = chosen && tag == cur
-                val cell = kit.text(name, 17f, if (sel) Ui.ACCENT else Ui.TEXT, bold = true).apply {
+                // v2.2.4（016）：✓ は字の左に寄せて「✓＋字」のまとまりで真ん中に置く（ボタンの左端に張り付けない）
+                val cell = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
                     gravity = Gravity.CENTER
-                    minHeight = kit.px(58f)
+                    minimumHeight = kit.px(58f)
+                    setPadding(kit.px(12f), kit.px(8f), kit.px(12f), kit.px(8f))
                     background = Ui.pressable(if (sel) Ui.ACCENT_SOFT else Color.WHITE, 16 * resources.displayMetrics.density,
                         if (sel) Ui.ACCENT else Ui.LINE, (if (sel) 2f else 1f) * resources.displayMetrics.density)
                     if (sel) {
-                        val g = Glyph(Glyph.Kind.CHECK, Ui.ACCENT)
-                        g.setBounds(0, 0, kit.px(20f), kit.px(20f))
-                        setCompoundDrawablesRelative(g, null, null, null)
-                        compoundDrawablePadding = kit.px(6f)
+                        val g = ImageView(this@SetupActivity).apply { setImageDrawable(Glyph(Glyph.Kind.CHECK, Ui.ACCENT)) }
+                        addView(g, LinearLayout.LayoutParams(kit.px(20f), kit.px(20f)).apply { marginEnd = kit.px(8f) })
                     }
+                    addView(kit.text(name, 17f, if (sel) Ui.ACCENT else Ui.TEXT, bold = true).apply { gravity = Gravity.CENTER })
                     setOnClickListener {
                         prefs.langChosen = true
                         if (tag == Lang.current(this@SetupActivity)) show() else Lang.set(this@SetupActivity, tag)

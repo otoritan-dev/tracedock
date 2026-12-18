@@ -54,13 +54,20 @@ class MainActivity : Activity() {
         }
     }
 
+    // v2.2.9（035）：アプリを開いている間は、ホームでも本物のバーを隠す（DockService.screenShown）
     override fun onResume() {
         super.onResume()
+        DockService.screenShown(this)
         build()
         // 設定画面から戻った直後は許可が反映されていない端末があるので、少し置いてもう一度
         col.postDelayed({ if (!isDestroyed) build() }, 700)
         // v2.2.3：新しい版を確かめる（設定で ON の時・前回から 12 時間空いた時だけ。つながらなくても何も出さない）
         Updater.autoCheck(this) { r -> if (r is Updater.Result.Newer && !isDestroyed) build() }
+    }
+
+    override fun onPause() {
+        super.onPause()
+        DockService.screenHidden(this)
     }
 
     private fun build() {

@@ -72,6 +72,7 @@ class SettingsActivity : Activity() {
             PAGE_LOOKS -> R.string.set_cat_looks
             PAGE_FEEL -> R.string.set_cat_feel
             PAGE_OTHER -> R.string.set_cat_other
+            PAGE_TRACE -> R.string.trace_title
             else -> R.string.settings_title
         }
         top.addView(kit.text(getString(title), 24f, Ui.TEXT, bold = true).apply { setPadding(kit.px(6f), 0, 0, 0) },
@@ -80,8 +81,9 @@ class SettingsActivity : Activity() {
 
         when (page) {
             PAGE_LOOKS -> { looks(); shape() }
-            PAGE_FEEL -> operation()
-            PAGE_OTHER -> { fadeTime(); safety(); language(); update(); setupEntry(); about() }
+            PAGE_FEEL -> { operation(); traceEntry() }
+            PAGE_TRACE -> traceLog()
+            PAGE_OTHER -> { fadeTime(); safety(); language(); update(); setupEntry(); reportEntry(); about() }
             else -> categories()
         }
         updatePreview()
@@ -107,7 +109,7 @@ class SettingsActivity : Activity() {
     override fun onRestart() {
         super.onRestart()
         // 言語を変えて戻った時など、分類の名前を今の言語で出し直す
-        if (intent.getStringExtra(EXTRA_PAGE) == null) build()
+        if (intent.getStringExtra(EXTRA_PAGE).let { it == null || it == PAGE_TRACE }) build()
     }
 
     // ---- 操作 ----
@@ -157,9 +159,21 @@ class SettingsActivity : Activity() {
         }, LinearLayout.LayoutParams(-1, -2).apply { setMargins(kit.px(4f), 0, kit.px(4f), kit.px(8f)) })
         card.addView(kit.divider())
         // タッチの有効範囲（v2.2.2・010）：帯の縁から外へ何 dp まで、指をボタンの上と見なすか
+        // v2.2.7（027）：有効範囲を黄色の帯で見せる。目盛りを動かすと、その場で帯の広がりが変わる。
+        // v2.2.8（025）：設定画面では本物のバーを隠すので、帯はいつも目盛りの下の見本の周りに出す
         card.addView(kit.slider(Glyph.Kind.HAND, getString(R.string.set_reach), Prefs.TOUCH_REACH_MIN, Prefs.TOUCH_REACH_MAX, prefs.touchReachDp,
-            { getString(R.string.set_reach_value, it) }, null, { prefs.touchReachDp = it }) { refreshDock() })
+            { getString(R.string.set_reach_value, it) }, null, { prefs.touchReachDp = it; updateReachSample() }) { refreshDock() })
         card.addView(kit.text(getString(R.string.set_reach_note, Prefs.TOUCH_REACH_DEFAULT), 12.5f, Ui.SUB).apply {
+            setPadding(kit.px(4f), 0, kit.px(4f), kit.px(8f))
+        })
+        reachSample(card)
+        card.addView(kit.divider())
+        // v2.2.9（036）：なぞりの感度。指の移動量に対して、選ぶアプリがどれだけ進むか（目盛りは SWIPE_PCT_STEP 刻み）。
+        // 本物のバーは触れるたびに設定を読むので、知らせは要らない
+        val st = Prefs.SWIPE_PCT_STEP
+        card.addView(kit.slider(Glyph.Kind.SWIPE, getString(R.string.set_swipe), Prefs.SWIPE_PCT_MIN / st, Prefs.SWIPE_PCT_MAX / st,
+            prefs.swipePct / st, { getString(R.string.set_swipe_value, it * st) }, null, { prefs.swipePct = it * st }) {})
+        card.addView(kit.text(getString(R.string.set_swipe_note, Prefs.SWIPE_PCT_DEFAULT), 12.5f, Ui.SUB).apply {
             setPadding(kit.px(4f), 0, kit.px(4f), kit.px(8f))
         })
         card.addView(kit.divider())
@@ -167,7 +181,7 @@ class SettingsActivity : Activity() {
             kit.switch(prefs.bigPreview) { prefs.bigPreview = it }))
         card.addView(kit.divider())
         card.addView(kit.row(Glyph.Kind.GLOVE, Color.rgb(40, 140, 210), getString(R.string.set_glove), getString(R.string.set_glove_sub),
-            kit.switch(prefs.glove) { prefs.glove = it; refreshDock() }))
+            kit.switch(prefs.glove) { prefs.glove = it; updateReachSample(); refreshDock() }))
         if (TileAdder.supported()) {
             card.addView(kit.text(getString(R.string.set_glove_tile), 13f, Ui.ACCENT, bold = true).apply {
                 setPadding(kit.px(58f), 0, 0, kit.px(8f))
@@ -175,6 +189,118 @@ class SettingsActivity : Activity() {
             })
         }
         col.addView(card, kit.cardLp())
+    }
+
+    // ---- タッチの有効範囲の見本（v2.2.7・027。v2.2.8・025 から、バーが動いている時も） ----
+
+    private var reachSampleView: BarView? = null
+
+    private fun reachSample(card: LinearLayout) {
+        val d = resources.displayMetrics.density
+        // v2.2.9（037）：上の見本と同じ横一直線（有効範囲の広がりも、まっすぐな帯の上下で見るのがいちばん分かりやすい）
+        val v = Previews.bar(this, prefs.slots.filterNotNull(), prefs, straight = true, count = sampleCount)
+        val maxReach = Prefs.TOUCH_REACH_MAX * d * 1.6f
+        // 有効範囲がいちばん広い時でも見本の枠に収まるよう、帯の長さを縮めておく
+        val w = minOf(v.bandLength, resources.displayMetrics.widthPixels - 80 * d - 2 * maxReach)
+        v.configure(w, 0f, 0f)
+        v.glove = prefs.glove
+        v.showReach = true
+        // 枠の高さは、いちばん広い有効範囲で決めて固定する（目盛りを動かしても画面が動かない。002）
+        v.touchReachPx = Prefs.TOUCH_REACH_MAX * d
+        v.glove = true
+        val u = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
+        v.measure(u, u)
+        val h = v.measuredHeight
+        v.glove = prefs.glove
+        v.touchReachPx = prefs.touchReachDp * d
+        reachSampleView = v
+        card.addView(v, LinearLayout.LayoutParams(-1, h).apply { setMargins(0, 0, 0, kit.px(8f)) })
+    }
+
+    private fun updateReachSample() {
+        val v = reachSampleView ?: return
+        v.touchReachPx = prefs.touchReachDp * resources.displayMetrics.density
+        v.glove = prefs.glove
+        v.invalidate()
+    }
+
+    // ---- なぞりの記録（v2.2.5・021） ----
+
+    private fun traceEntry() {
+        col.addView(kit.section(getString(R.string.trace_title)))
+        val card = kit.card(8f)
+        card.addView(kit.row(Glyph.Kind.SWIPE, Ui.ACCENT, getString(R.string.trace_title), getString(R.string.trace_sub)) {
+            startActivity(Intent(this, SettingsActivity::class.java).putExtra(EXTRA_PAGE, PAGE_TRACE))
+        })
+        col.addView(card, kit.cardLp())
+    }
+
+    /** 直近の記録（新しい順）。失敗の直後に画面写しで共有できるよう、1 件を 1 枚の札にまとめる。 */
+    private fun traceLog() {
+        col.addView(kit.text(getString(R.string.trace_note), 13f, Ui.SUB).apply { setPadding(kit.px(4f), kit.px(8f), kit.px(4f), kit.px(10f)) })
+        val list = TraceLog.read(this)
+        val head = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        head.addView(kit.text(if (list.isEmpty()) getString(R.string.trace_empty) else getString(R.string.trace_count, list.size), 13.5f, Ui.SUB, bold = true)
+            .apply { setPadding(kit.px(4f), 0, 0, 0) }, LinearLayout.LayoutParams(0, -2, 1f))
+        if (list.isNotEmpty()) head.addView(kit.text(getString(R.string.trace_clear), 13.5f, Ui.DANGER, bold = true).apply {
+            setPadding(kit.px(10f), kit.px(8f), kit.px(6f), kit.px(8f))
+            setOnClickListener { TraceLog.clear(this@SettingsActivity); build() }
+        })
+        col.addView(head, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = kit.px(8f) })
+        val date = java.text.SimpleDateFormat("MM/dd HH:mm:ss.SSS", java.util.Locale.ROOT)
+        for (e in list) {
+            val card = kit.card(12f)
+            val (label, color) = traceResult(e.result)
+            val top = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+            top.addView(kit.text(label, 15f, color, bold = true), LinearLayout.LayoutParams(0, -2, 1f))
+            top.addView(kit.text(date.format(java.util.Date(e.time)), 12.5f, Ui.SUB))
+            card.addView(top)
+            val lines = mutableListOf<String>()
+            val tb = listOfNotNull(
+                e.bubble.takeIf { it.isNotEmpty() }?.let { getString(R.string.tr_bubble) + "：" + it },
+                e.target.takeIf { it.isNotEmpty() }?.let { getString(R.string.tr_target) + "：" + it },
+            )
+            if (tb.isNotEmpty()) lines += tb.joinToString(" → ")
+            lines += getString(R.string.tr_release, e.x, e.y, e.bandOffsetDp, e.edgeDp, e.liftShiftDp)
+            val layout = mutableListOf(when (e.orient) { "vl" -> getString(R.string.tr_vl); "vr" -> getString(R.string.tr_vr); else -> getString(R.string.tr_h) })
+            if (e.snap == 0) layout += getString(R.string.tr_snap_none) else {
+                if (e.snap and Prefs.SNAP_LEFT != 0) layout += getString(R.string.tr_snap_l)
+                if (e.snap and Prefs.SNAP_RIGHT != 0) layout += getString(R.string.tr_snap_r)
+                if (e.snap and Prefs.SNAP_BOTTOM != 0) layout += getString(R.string.tr_snap_b)
+            }
+            layout += getString(if (e.carousel) R.string.tr_carousel else R.string.tr_follow)
+            lines += getString(R.string.tr_layout) + "：" + layout.joinToString(" ・ ")
+            val timing = mutableListOf(getString(R.string.tr_timing, e.durMs, e.moves, e.idleMs))
+            if (e.inBackZone) timing += getString(R.string.tr_back_zone)
+            if (e.wentOutside) timing += getString(R.string.tr_went_out)
+            if (e.pointers > 1) timing += getString(R.string.tr_fingers, e.pointers)
+            if (e.note.isNotEmpty()) timing += e.note
+            lines += timing.joinToString(" ・ ")
+            card.addView(kit.text(lines.joinToString("\n"), 12.5f, Ui.TEXT).apply { setPadding(0, kit.px(4f), 0, 0) })
+            // v2.2.7（028）：この記録を報告文へ入れて、報告の画面を開く
+            card.addView(kit.text(getString(R.string.trace_to_report), 13.5f, Ui.ACCENT, bold = true).apply {
+                setPadding(0, kit.px(8f), kit.px(10f), kit.px(2f))
+                setOnClickListener {
+                    startActivity(Intent(this@SettingsActivity, ReportActivity::class.java).putExtra(ReportActivity.EXTRA_TRACE_TIME, e.time))
+                }
+            })
+            col.addView(card, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = kit.px(8f) })
+        }
+    }
+
+    private fun traceResult(r: String): Pair<String, Int> = when (r) {
+        TraceLog.LAUNCH -> getString(R.string.tr_launch) to Ui.OK
+        TraceLog.TAP -> getString(R.string.tr_tap) to Ui.OK
+        TraceLog.PASSED -> getString(R.string.tr_passed) to Ui.OK
+        TraceLog.LAUNCH_FAIL -> getString(R.string.tr_launch_fail) to Ui.DANGER
+        TraceLog.OUTSIDE -> getString(R.string.tr_outside) to Ui.WARN
+        TraceLog.CANCEL -> getString(R.string.tr_cancel) to Ui.DANGER
+        TraceLog.NO_TARGET -> getString(R.string.tr_no_target) to Ui.WARN
+        TraceLog.TAP_SHORT -> getString(R.string.tr_tap_short) to Ui.SUB
+        TraceLog.TAP_CENTER -> getString(R.string.tr_tap_center) to Ui.SUB
+        TraceLog.GRAB -> getString(R.string.tr_grab) to Ui.SUB
+        TraceLog.INTERRUPT -> getString(R.string.tr_interrupt) to Ui.DANGER
+        else -> r to Ui.SUB
     }
 
     private fun tryVibrate(level: Int) {
@@ -221,7 +347,8 @@ class SettingsActivity : Activity() {
             overScrollMode = View.OVER_SCROLL_NEVER
         }
         box.addView(scroll, FrameLayout.LayoutParams(-1, previewHeight, Gravity.CENTER))
-        card.addView(box, LinearLayout.LayoutParams(-1, -2))
+        // v2.2.9（037）：枠はカードの左右の余白まで広げる（決まった数のアイコンが、大きさ・間隔の最大でも収まるように。sampleCount）
+        card.addView(box, LinearLayout.LayoutParams(-1, -2).apply { setMargins(-card.paddingLeft, 0, -card.paddingRight, 0) })
         val note = kit.text(getString(R.string.preview_overflow), 12f, Ui.SUB).apply {
             setPadding(kit.px(4f), kit.px(4f), kit.px(4f), 0)
             visibility = View.INVISIBLE
@@ -233,7 +360,7 @@ class SettingsActivity : Activity() {
     private fun updatePreview() {
         val ids = prefs.slots.filterNotNull()
         for (slot in slots) {
-            val v = Previews.bar(this, ids, prefs, natural = true)
+            val v = Previews.bar(this, ids, prefs, natural = true, straight = true, count = sampleCount)
             v.fadeLevelPct = prefs.fadeLevelPct
             slot.scroll.removeAllViews()
             slot.scroll.addView(v, FrameLayout.LayoutParams(-2, -1))
@@ -253,19 +380,33 @@ class SettingsActivity : Activity() {
     private var previewHeight = 0
 
     /**
-     * 大きさ・間隔の目盛りの端から端までで、一番高くなる見本の高さ。曲げ・長さは今の値
-     * （長さを自分で決めている時は、shiftLength と同じく大きさ・間隔に合わせて伸び縮みした長さ）で測る。
+     * v2.2.9（037 の追記）：設定画面の見本に並べるアイコンの数。登録数や大きさ・間隔に関係なく、端末の画面幅だけで決まる。
+     * 大きさ・間隔がどちらも最大の時でも見本の枠（画面幅から左右の余白を引いた幅）に収まる数で、SAMPLE_MAX 個を上限、
+     * SAMPLE_MIN 個を下限とする（下限は間隔が見える最小の数。とても狭い画面でだけ、最大の組み合わせで枠をはみ出す）。
+     * 長さはこの数にちょうどにするので、小さい・狭い組み合わせでも間がスカスカにならない。
+     */
+    private val sampleCount: Int by lazy {
+        val d = resources.displayMetrics.density
+        val boxW = resources.displayMetrics.widthPixels - col.paddingLeft - col.paddingRight
+        var n = SAMPLE_MAX
+        while (n > SAMPLE_MIN) {
+            val need = BarView.neededWidth(n, SIZE_MAX * d, GAP_MAX * d, d) + 24 * d   // 24dp は見本の左右の余白（BarView.onMeasure）
+            if (need <= boxW) break
+            n--
+        }
+        n
+    }
+
+    /**
+     * 大きさ・間隔の目盛りの端から端までで、一番高くなる見本の高さ。形は横一直線（v2.2.9・037）、アイコンは sampleCount 個で測る。
      */
     private fun measurePreviewHeight(): Int {
         val ids = prefs.slots.filterNotNull()
-        val n = maxOf(1, ids.size)
         var best = 0
         for (size in intArrayOf(SIZE_MIN, (SIZE_MIN + SIZE_MAX) / 2, SIZE_MAX)) for (gap in intArrayOf(GAP_MIN, GAP_MAX)) {
-            val len = if (prefs.lengthDp > 0)
-                maxOf(size + gap + 12, prefs.lengthDp + n * ((size - prefs.buttonSizeDp) + (gap - prefs.spacingDp))) else 0
-            val st = Share.Settings(ids, 0f, 0f, len, prefs.liftLDp, prefs.liftRDp, size, gap, prefs.bgOpacityPct,
+            val st = Share.Settings(ids, 0f, 0f, 0, 0, 0, size, gap, prefs.bgOpacityPct,
                 0, false, false, false, color = prefs.bandColor)
-            val v = Previews.bar(this, ids, null, st, natural = true)
+            val v = Previews.bar(this, ids, null, st, natural = true, straight = true, count = sampleCount)
             val u = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
             v.measure(u, u)
             best = maxOf(best, v.measuredHeight)
@@ -273,9 +414,15 @@ class SettingsActivity : Activity() {
         return best
     }
 
+    override fun onPause() {
+        super.onPause()
+        DockService.screenHidden(this)
+    }
+
     override fun onResume() {
         super.onResume()
-        // バーの上で曲げ・長さを変えて戻ってきた時だけ、枠の高さを合わせ直す
+        DockService.screenShown(this)
+        // バーの上で長さを変えて戻ってきた時だけ、枠の高さを合わせ直す
         takeLengthBase()
         val h = measurePreviewHeight()
         if (h != previewHeight) {
@@ -318,7 +465,14 @@ class SettingsActivity : Activity() {
         val minDp = prefs.buttonSizeDp + prefs.spacingDp + 12
         // v2.2.1：画面を開いた時の長さ・大きさ・間隔から毎回計算し直す（目盛りを端まで振って戻しても、長さが元に戻るように。
         // v2.2 は差分を積み上げていたので、下限で止まった分がずれて残った）
-        prefs.lengthDp = maxOf(minDp, lenBase + n * ((prefs.buttonSizeDp - sizeBase) + (prefs.spacingDp - gapBase)))
+        // v2.2.7（024）：端のアイコンを丸い端の内側に収めるために足す長さ（BarView.endExtra）の増減も合わせる
+        val ends = if (n > 1) 2 * (endExtraDp(prefs.buttonSizeDp, prefs.spacingDp) - endExtraDp(sizeBase, gapBase)) else 0
+        prefs.lengthDp = maxOf(minDp, lenBase + n * ((prefs.buttonSizeDp - sizeBase) + (prefs.spacingDp - gapBase)) + ends)
+    }
+
+    private fun endExtraDp(size: Int, gap: Int): Int {
+        val d = resources.displayMetrics.density
+        return Math.round(BarView.endExtra(size * d, gap * d, d) / d)
     }
 
     /** 長さの計算の基準（画面を開いた時・バーで形を変えて戻ってきた時・長さを戻した時に取り直す）。 */
@@ -426,6 +580,16 @@ class SettingsActivity : Activity() {
     }
 
     /** 初期設定の入口（v2.2.2・011）。端末を替えた時・許可が外れた時に設定し直す。 */
+    /** 不具合を報告する（v2.2.7・028）。報告文を作るだけで、送るのは利用者がコピー・共有を選んだ時。 */
+    private fun reportEntry() {
+        col.addView(kit.section(getString(R.string.report_title)))
+        val card = kit.card(8f)
+        card.addView(kit.row(Glyph.Kind.SHARE, Ui.ACCENT, getString(R.string.report_title), getString(R.string.report_entry_sub)) {
+            startActivity(Intent(this, ReportActivity::class.java))
+        })
+        col.addView(card, kit.cardLp())
+    }
+
     private fun setupEntry() {
         col.addView(kit.section(getString(R.string.setup_title)))
         val card = kit.card(8f)
@@ -487,7 +651,9 @@ class SettingsActivity : Activity() {
         ) { i ->
             val v = i == 1
             if (v != prefs.vertical) {
-                prefs.switchOrientation(v, left = false)
+                // v2.2.10（034）：長さと曲げは向きごとに覚える。上限に使う壁の長さは画面の高さ・幅（dp）
+                val m = resources.displayMetrics
+                prefs.switchOrientation(v, left = false, roomDp = ((if (v) m.heightPixels else m.widthPixels) / m.density).toInt())
                 refreshDock()
             }
         }, LinearLayout.LayoutParams(-1, -2).apply { setMargins(kit.px(4f), 0, kit.px(4f), kit.px(6f)) })
@@ -649,6 +815,7 @@ class SettingsActivity : Activity() {
         const val PAGE_LOOKS = "looks"
         const val PAGE_FEEL = "feel"
         const val PAGE_OTHER = "other"
+        const val PAGE_TRACE = "trace"
         private const val REQ_MOTION = 21
         private const val UPD_CHECKING = 1
         private const val UPD_FAILED = 2
@@ -656,5 +823,7 @@ class SettingsActivity : Activity() {
         private const val SIZE_MAX = 80
         private const val GAP_MIN = 0
         private const val GAP_MAX = 32
+        private const val SAMPLE_MAX = 3
+        private const val SAMPLE_MIN = 2
     }
 }

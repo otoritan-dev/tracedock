@@ -71,6 +71,25 @@ class Prefs(context: Context) {
         set(v) = sp.edit().putBoolean("gesture_tip", v).apply()
 
     /** 曲げ：帯の左端・右端の持ち上げ（dp、上が正）。0,0 でまっすぐ。 */
+    /**
+     * v2.2.6（023）：壁に押し当てる深さ（dp）。左右の壁と下の壁で別に持つ。深いほど長く壁に沿って折れる。
+     * 壁へさらに押し込んで離すと、その深さを覚える。
+     */
+    var pressXDp: Int
+        get() = sp.getInt("press_x", BarView.PRESS_DP.toInt())
+        set(v) = sp.edit().putInt("press_x", v).apply()
+    var pressBDp: Int
+        get() = sp.getInt("press_b", BarView.PRESS_DP.toInt())
+        set(v) = sp.edit().putInt("press_b", v).apply()
+    /**
+     * v2.2.8（030・031）：沿う壁（縦置きは左右、横置きは下）に付いた時、帯の長さのうち壁に沿わせる割合（%）。
+     * 押し込まずに吸着すると BarView.FOLD_SNAP、押し込んで離すと離した時の割合、押し切ると 100（全体がまっすぐ）。
+     * 深さ（press_x・press_b）は v2.2.8 から、角で一緒に付いた壁（縦置きの下、横置きの左右）だけに使う。
+     */
+    var foldPct: Int
+        get() = sp.getInt("fold_pct", (BarView.FOLD_SNAP * 100).toInt())
+        set(v) = sp.edit().putInt("fold_pct", v).apply()
+
     var liftLDp: Int
         get() = sp.getInt("lift_l", 0)
         set(v) = sp.edit().putInt("lift_l", v).apply()
@@ -149,6 +168,16 @@ class Prefs(context: Context) {
         get() = sp.getInt("touch_reach", TOUCH_REACH_DEFAULT).coerceIn(TOUCH_REACH_MIN, TOUCH_REACH_MAX)
         set(v) = sp.edit().putInt("touch_reach", v.coerceIn(TOUCH_REACH_MIN, TOUCH_REACH_MAX)).apply()
 
+    /**
+     * v2.2.9（036）：なぞりの感度（%）。カルーセル（帯が横に流れる表示）で、芯に沿った指の移動量に対して帯がどれだけずれるか。
+     * 100 で v2.2.8 までと同じ（指と同じだけずれる）。小さいほど、同じアプリまで指を長く動かす。指を追う並びには効かない
+     * （いつも指の下のアプリ。DockService.swipeS）。
+     * 目盛りは SWIPE_PCT_STEP 刻み
+     */
+    var swipePct: Int
+        get() = sp.getInt("swipe_pct", SWIPE_PCT_DEFAULT).coerceIn(SWIPE_PCT_MIN, SWIPE_PCT_MAX)
+        set(v) = sp.edit().putInt("swipe_pct", v.coerceIn(SWIPE_PCT_MIN, SWIPE_PCT_MAX)).apply()
+
     /** v2.2.1：編集中にアイコンを 1 つ掴んで動かしたことがある（並べ替えの見本はもう出さない）。 */
     var reorderLearned: Boolean
         get() = sp.getBoolean("reorder_learned", false)
@@ -185,10 +214,42 @@ class Prefs(context: Context) {
     }
 
     /**
-     * 横⇄縦（v2.2）。縦にする時は左右どちらかの辺に吸い付け、横にする時は下の辺の中央に置く。長さと曲げは引き継ぐ。
+     * v2.2.10（034）：向き（縦置き／横置き）を替える。長さと曲げ（length・lift_l・lift_r）は向きごとに覚える。
+     * 曲げと長さは付く壁の長さに合わせて作った物で（縦置きの壁は画面の高さ、横置きの下の壁は画面の幅）、そのまま
+     * 反対の向きへ写すと、短い下の壁では帯が入りきらず、壁に沿う折れ（foldPct）が効かないまま弧が画面の端で切れていた。
+     * - 今の形を、今の向きの控え（shape_v・shape_h）にしまう
+     * - 新しい向きの控えがあれば、その形に戻す（前にその向きで作った形）
+     * - 無ければまっすぐ（曲げ 0）。長さは、新しい向きの壁（roomDp）から SHAPE_ROOM_MARGIN_DP を引いた長さに入らない時だけ縮める
+     * 縦置きの左右の入れ替え（開いた側が反対になるだけ）は向きが替わらないので、ここを通らない（形は鏡写しのまま）。
      */
-    fun switchOrientation(toVertical: Boolean, left: Boolean) {
-        vertical = toVertical
+    fun turnShape(toVertical: Boolean, roomDp: Int) {
+        if (toVertical == vertical) return
+        val e = sp.edit()
+        e.putString(shapeKey(vertical), "$lengthDp,$liftLDp,$liftRDp")
+        val saved = sp.getString(shapeKey(toVertical), null)?.split(',')?.mapNotNull { it.toIntOrNull() }
+        if (saved != null && saved.size == 3) {
+            e.putInt("length", saved[0]).putInt("lift_l", saved[1]).putInt("lift_r", saved[2])
+        } else {
+            val fit = roomDp - SHAPE_ROOM_MARGIN_DP
+            if (lengthDp > fit && fit > 0) e.putInt("length", fit)
+            e.putInt("lift_l", 0).putInt("lift_r", 0)
+        }
+        e.putBoolean("vertical", toVertical).apply()
+    }
+
+    /** 向きごとの形の控えを消す（設定の読み込みで、形をまるごと入れ替えた時）。 */
+    fun clearShapeMemory() {
+        sp.edit().remove(shapeKey(true)).remove(shapeKey(false)).apply()
+    }
+
+    private fun shapeKey(v: Boolean) = if (v) "shape_v" else "shape_h"
+
+    /**
+     * 横⇄縦（v2.2）。縦にする時は左右どちらかの辺に吸い付け、横にする時は下の辺の中央に置く。
+     * v2.2.10（034）：長さと曲げは引き継がず、向きごとに覚えた形にする（turnShape。roomDp は新しい向きの壁の長さ）。
+     */
+    fun switchOrientation(toVertical: Boolean, left: Boolean, roomDp: Int) {
+        turnShape(toVertical, roomDp)
         if (toVertical) {
             snapEdge = if (left) SNAP_LEFT else SNAP_RIGHT
             posCx = if (left) 0f else 1f
@@ -245,6 +306,8 @@ class Prefs(context: Context) {
     companion object {
         const val SLOT_COUNT = 10
         private const val KEY_SLOTS = "slots"
+        /** 向きを替えて初めてその向きにした時、長さを新しい壁の長さからこれだけ短くした所までに収める（dp、v2.2.10・034）。 */
+        const val SHAPE_ROOM_MARGIN_DP = 32
         const val SNAP_LEFT = 1
         const val SNAP_RIGHT = 2
         const val SNAP_BOTTOM = 4
@@ -254,6 +317,10 @@ class Prefs(context: Context) {
         const val TOUCH_REACH_MIN = 0
         const val TOUCH_REACH_MAX = 60
         const val TOUCH_REACH_DEFAULT = 16
+        const val SWIPE_PCT_MIN = 40
+        const val SWIPE_PCT_MAX = 160
+        const val SWIPE_PCT_STEP = 10
+        const val SWIPE_PCT_DEFAULT = 100
     }
 }
 

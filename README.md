@@ -20,7 +20,7 @@ Everything else lives in Quick Settings tiles or the Settings screen.
 - **Carousel when apps do not fit.** If the buttons would get too small, the whole strip slides sideways. The app in the middle is selected; release to launch it.
 - **Length and curve.** The bar grows with the number of apps up to half the screen width. In edit mode, pull the knobs at either end: sideways changes the length, up or down bends the bar into an arc. Lower the left end for a right-thumb arc, the right end for a left-thumb arc — handy in a screen corner.
 - **Editing.** Icons wiggle; tap **+** to add apps from a large icon grid (it moves straight on to the next empty slot, so you can add several in a row), drag to reorder, drop an icon into the trash to remove it, and tap **Done** on the tray.
-- **Device switches.** Flashlight (toggles directly), and Wi-Fi, Internet and Volume panels can be put on the bar. No extra permission.
+- **Device switches.** Flashlight (toggles directly), and Wi-Fi, Internet and Volume panels can be put on the bar — no extra permission. **Screen brightness** steps through Auto → 30% → 60% → 100% → Auto each time you swipe to it and let go; it needs the “Modify system settings” permission, which TraceDock asks for (with an explanation) only the first time you use it.
 - **Quick Settings tiles.** Start/stop the bar, and switch rain/glove mode, from the notification shade.
 - **Rain / glove mode.** Wider targets, keeps the selection if your finger drifts, ignores very short touches.
 - **Lock while driving (optional).** Using Android's Activity Recognition, the bar dims and lets touches pass through while you are detected moving by car or bike. Detection can lag by tens of seconds to minutes and may not trigger — treat it as an aid.
@@ -32,10 +32,11 @@ Everything else lives in Quick Settings tiles or the Settings screen.
 ## Privacy
 
 - TraceDock **does not collect any data.** Its only network connection is the **update check**: it reads the public release list of this repository on GitHub (`api.github.com`) and, when you tap Install, downloads the APK from GitHub. Nothing about you is sent — no device name, no usage, no app list, no account or token. GitHub can see your IP address, as with any website.
-- The update check runs when you open the app, at most once every 12 hours. Turn it off in Settings → Behavior & more → Updates, and TraceDock makes no connection at all. If you are offline, nothing happens and the app works as usual.
+- The update check runs when you open the app, at most once every 12 hours. Turn it off in Settings → Behavior & more → Updates, and TraceDock no longer checks automatically (it connects only when you tap “Check now”, or “Install” on a new version it already found). If you are offline, nothing happens and the app works as usual.
 - The app only allows HTTPS and only GitHub addresses; every release build is checked automatically for this.
 - It only launches apps. It does not read the screen or the content of other apps.
 - It reads the list of installed apps only to show the app picker.
+- **Report a problem** (Settings → Behavior & more) only prepares a text. It contains what you write, and — each removable — the device model, the Android version and the TraceDock version, plus a swipe record if you attach one. Nothing is sent by the app; the text leaves your phone only when you copy or share it.
 - The settings QR contains your list of apps (no names or contacts). Choose who you show it to.
 - The driving lock uses the “Physical activity” permission only when you turn it on. Detection runs in Google Play services (Google's software on your phone, under Google's terms); TraceDock only receives “started / stopped moving by car or bike” and keeps nothing.
 
@@ -53,6 +54,7 @@ Everything else lives in Quick Settings tiles or the Settings screen.
 | Physical activity — only when you turn on the driving lock (`ACTIVITY_RECOGNITION`; on Android 8–9 `com.google.android.gms.permission.ACTIVITY_RECOGNITION`) | Only for the optional driving lock, requested when you turn it on |
 | Internet (`INTERNET`) | Only for the update check (reading GitHub releases and downloading the new APK) |
 | Install apps (`REQUEST_INSTALL_PACKAGES`) | To hand the downloaded update to Android's installer. Android asks you to allow it the first time |
+| Modify system settings (`WRITE_SETTINGS`) — only if you use the brightness switch | Only to change screen brightness (and switch auto-brightness on/off) from the brightness switch. Android asks you to allow it in system settings the first time you use the switch |
 
 ## Install
 
@@ -60,8 +62,8 @@ Everything else lives in Quick Settings tiles or the Settings screen.
 - Download the APK from this repository's **Releases** page and open it on your phone. Android will ask you to allow installs from that browser or file app.
 - Each release lists the SHA-256 of the APK so you can check the file.
 - **The official source is this repository's Releases page** (https://github.com/otoritan-dev/tracedock/releases). If someone sent you the APK (for example by direct message), install it only after checking that its SHA-256 matches the release notes here.
-  - Windows (PowerShell): `Get-FileHash .\tracedock-v2.2.3.apk -Algorithm SHA256`
-  - macOS / Linux: `shasum -a 256 tracedock-v2.2.3.apk`
+  - Windows (PowerShell): `Get-FileHash .\tracedock-v2.2.11.apk -Algorithm SHA256`
+  - macOS / Linux: `shasum -a 256 tracedock-v2.2.11.apk`
   - On a phone only: open the Releases page in the phone's browser and download from there.
 - Release APKs are built and signed by GitHub Actions from a tag. Signing certificate SHA-256:
   `3D:08:B6:31:5F:66:C8:6D:23:D6:0A:CB:57:D1:C5:58:E9:1E:6B:A8:E9:C6:11:1A:D2:04:5C:46:68:CC:0C:06`
