@@ -60,7 +60,7 @@ Todo lo demás está en los mosaicos de Ajustes rápidos o en Ajustes.
 
 ## Instalación
 
-> **Guía paso a paso:** entrega [docs/ai-setup.md](docs/ai-setup.md) (en inglés; [日本語](docs/ai-setup.ja.md)) a un asistente de IA y te guiará en la instalación según tu teléfono (primero pregunta el modelo y la versión de Android, y explica el motivo de cada permiso). También hay [capturas de las pantallas de permisos](docs/ai-setup.md#screenshots).
+> **Guía paso a paso:** entrega [docs/ai-setup.md](docs/ai-setup.md) (en inglés; [日本語](docs/ai-setup.ja.md)) a un asistente de IA y te guiará en la instalación según tu teléfono (primero pregunta el modelo y la versión de Android, y explica el motivo de cada permiso). También hay [capturas de las pantallas de permisos](docs/ai-setup.md#screenshots). También cubre el uso diario (qué cambia cada ajuste y solución de problemas), así que la IA podrá responder tus dudas más adelante.
 
 - Requiere Android 8.0 o posterior.
 - Descarga el APK de la página **Releases** de este repositorio y ábrelo en el teléfono. Android pedirá permitir instalaciones desde ese navegador o app de archivos.

@@ -1,16 +1,22 @@
-# Installing TraceDock — a guide for AI assistants
+# TraceDock — a guide for AI assistants (installing and using)
 
 **English** · [日本語](ai-setup.ja.md)
 
-This document is meant to be **given to an AI assistant so it can walk you through installing TraceDock on your own phone**.
-How to use it: paste this file (or its URL) into any AI assistant and say "I want to install TraceDock".
+This document is meant to be **given to an AI assistant so it can walk you through installing TraceDock on your own phone and answer your questions about using it**.
+How to use it: paste this file (or its URL) into any AI assistant and ask, for example, "I want to install TraceDock" or "How do I stick the bar to the edge of the screen?".
 People can also read it directly. Example screens are in [Screenshots](#screenshots).
+
+Contents:
+
+- **Part 1 — Install**: [Check the phone](#check-the-phone) · [Download the APK](#download-the-latest-apk) · [Unknown apps](#allowing-unknown-apps) · [Permissions](#permissions-tracedock-needs-and-why) · [First-time setup](#first-time-setup) · [Updating](#updating)
+- **Part 2 — Use**: [Three gestures](#what-the-three-gestures-do) · [Editing](#editing-the-bar) · [Sticking to the edges](#sticking-to-the-edges) · [Device switches](#device-switches) · [Home screen](#the-home-screen) · [Every setting](#every-setting)
+- **Part 3 — Troubleshooting**: [By symptom](#troubleshooting-by-symptom) · [Known limitations](#known-limitations) · [Reporting](#reporting-problems-and-security-issues)
 
 ---
 
 ## Instructions for the AI (how to guide the user)
 
-You are helping someone install the Android app TraceDock. Follow these rules.
+You are helping someone install and use the Android app TraceDock. Follow these rules.
 
 1. **Before giving any steps, ask for the phone's model (manufacturer) and Android version.** If the user doesn't know, explain how to check (see "Check the phone" below), then continue.
 2. **If the phone runs a version older than Android 8.0, say that TraceDock cannot be installed and stop.** Do not suggest workarounds.
@@ -19,8 +25,12 @@ You are helping someone install the Android app TraceDock. Follow these rules.
 5. **Point only to the official Releases page as the source of the APK.** If the user got the APK from another site or person, tell them not to install it until the SHA-256 check passes.
 6. **Do not state anything as fact that is not in this document or the repository's README.** If something is not covered, say so and point to the README or Issues. Do not guess a manufacturer's settings path as if it were certain (say "on many phones" or "if you can't find it, search for it in the Settings app").
 7. **Answer in the user's language.** TraceDock's own screens can be shown in English, Japanese, Chinese (Simplified), Korean or Spanish, chosen on the app's first screen.
+8. **Answer questions about using the app from Part 2 and Part 3.** When pointing to a setting, give its path (for example Settings → Touch feel → Scrolling feel → Swipe sensitivity) and its default, and say in a few words what changes. Never say the app has a feature that is not in this document.
+9. **When the user says something "doesn't work" or "doesn't open", go through the checks in Part 3 in order.** Do not jump to reinstalling (uninstalling deletes the user's apps and settings).
 
 ---
+
+# Part 1 — Install
 
 ## Check the phone
 
@@ -110,16 +120,167 @@ On the last screen, tap **Show the bar**. Anything skipped can be finished later
 - Manual update also works: download the new APK from Releases and install it **over** the old one without uninstalling (uninstalling deletes your apps and settings).
 - If Android says "App not installed" or "conflicts with an existing package", the APK may have been signed with a different key, which means it may not be official. **Do not uninstall and reinstall**; first check where the APK came from.
 
-## Troubleshooting
+---
 
-- **The bar disappears when the Settings app is open**: this is how Android works. On the Settings app and some other screens, Android hides other apps' overlays. It is not a fault; the bar comes back when you leave Settings.
-- **The bar disappears or stops after a while (battery management)**:
-  - Open Settings → Safety & app → Troubleshooting → **Run setup again** and check battery optimization, auto-start and "Manage app if unused".
-  - Example from the phone's settings (Android 16, Pixel wording): Settings → Apps → TraceDock → **App battery usage** → **Allow background usage** → **Unrestricted**. Names and locations differ by manufacturer (a ColorOS example is in "What it does" in the README).
-- **The "Display over other apps" switch can't be turned on**: see step 1 of the setup wizard above (Allow restricted settings).
-- **Reporting a problem**: Settings → Safety & app → Troubleshooting → **Report a problem**. Describe what happened, then **Open an issue on GitHub** (needs a GitHub account), or copy or share the text. The app never sends anything by itself. Reports are received in this repository's [Issues](https://github.com/otoritan-dev/tracedock/issues).
+# Part 2 — Use
+
+## What the three gestures do
+
+Everything on the bar can be explained with three gestures.
+
+- **Trace and release** — the app under your finger lights up; lift your finger to launch it. Release outside the bar to cancel. While you trace, the selected app is shown large above the bar (Large preview; can be turned off). A short vibration marks each change of selection (Vibration setting).
+  - The launch timing can be changed to "On passing" (launch as soon as you enter another button).
+- **Long-press to grab** — a short vibration means the bar is grabbed. Move it and release; it stays there. Released near the left, right or bottom edge, it sticks to that edge ([Sticking to the edges](#sticking-to-the-edges)).
+- **Release on "Edit"** — while you hold the bar, an **Edit** circle (the tray) appears beside it. Release there to enter edit mode (the bar stays where it was). Release anywhere else to just move the bar.
+
+**When the apps don't fit (carousel)**: with many apps, when the buttons would get too small, the whole strip scrolls sideways. The middle app is selected and launches on release (in this layout it is always the middle app on release, whatever the launch timing setting). The feel of the scrolling is set in Settings → Touch feel → **Scrolling feel**. What a tap does is set by "Bring tapped apps to the center" (on: the tapped app first glides to the center and opens when tapped again or on swipe-and-release; off: it opens right away).
+
+## Editing the bar
+
+**Entering edit mode**: tap **Edit on bar** on the home screen, or grab the bar and release it on the "Edit" circle. In edit mode the icons wiggle and the notification says "Editing (tap Done on the tray to finish)".
+
+| To do this | Do this |
+|---|---|
+| Add apps | Tap **+** on the bar → the app picker. Each tap fills the next empty slot, so keep tapping. The search box is at the top. Up to 10. **Choose apps** on the home screen does the same |
+| Reorder | Hold an icon and move it (one at a time) |
+| Remove | Drop the icon on the tray ("Drop here to remove"). In the app picker, tap a ✓ app again or tap × |
+| Change the length | Pull an end circle along the bar |
+| Bend | Pull an end circle outward to bend that end. Pull the middle circle to lift the middle into an arc. Lowering the left end gives an arc for the right thumb; lowering the right end, for the left thumb |
+| Switch vertical / horizontal | **Vertical / Horizontal** on the tray (or Settings → Bar look → Position and shape → Bar direction) |
+| Finish | **Done** on the tray |
+| Undo the shape | Settings → Bar look → Position and shape → **Reset position**, **Auto length**, **Straighten** |
+
+- With automatic length, the bar grows with the number of apps, up to half the screen width.
+- When the bar is bent, the empty area inside the box around the bent shape does not pass touches to the app underneath ([Known limitations](#known-limitations)).
+
+## Sticking to the edges
+
+- **Nothing sticks while you are moving the bar; it is decided when you release it.** Released right next to the left, right or bottom edge (including when pushed against it), the bar sticks to that edge. **The top edge does not stick.** If it is not near any edge, the bar stays where you released it.
+- **The direction can change**: a horizontal bar released right against the left or right edge turns vertical; a vertical bar released against the bottom edge turns horizontal.
+- **Pushing into an edge folds the bar**: push the bar into an edge and it folds along it. The deeper you push, the more of the bar lies along the edge; push all the way and the whole bar runs straight along the edge. The shape you release with is kept.
+- **Corners**: a vertical bar can also touch the bottom edge, and a horizontal bar the left or right edge, so it sits in a corner.
+- A short vibration marks sticking to an edge or changing direction.
+- To unstick, grab and move the bar again. To put it back where it started: Settings → Bar look → Position and shape → **Reset position**.
+
+## Device switches
+
+In the app picker, the top row "Device switches" can be put on the bar like apps. Trace and release on one to use it.
+
+| Switch | What it does | Permission |
+|---|---|---|
+| Flashlight | Turns the camera light on or off right away | None (it does not use the camera permission either) |
+| Wi-Fi | Opens the Wi-Fi panel (on Android 8–9, the Wi-Fi settings screen) | None |
+| Internet | Opens the internet connectivity panel. **Android 10 and later only** | None |
+| Volume | Opens the volume panel (on Android 8–9, the sound settings screen) | None |
+| Brightness | Each trace-and-release cycles screen brightness: Auto → 30% → 60% → 100% → Auto (including turning adaptive brightness on or off) | "Modify system settings". The first time, an explanation appears and you turn TraceDock on in Android's settings. Without it, the other switches and app launching still work. You can withdraw it in Android's settings at any time |
+| Home | Goes to the home screen | None |
+
+## The home screen
+
+- The **Running / Stopped** card: ▶ on the right shows the bar, ■ stops it.
+- **Your apps** (how many are set), **Choose apps**, **Edit on bar**.
+- **Setup** (how many steps are done) and **Continue setup**.
+- **How to use** (the three gestures).
+- **Settings**, **Share settings by QR**, **Receive settings by QR**, **Add a Quick Settings tile**.
+- When a newer version exists, "New version … is available" and **Install** at the top.
+- While TraceDock's own screens are open, the real bar is hidden (it appears when you leave the app).
+
+**Sharing settings by QR**: "Share settings by QR" shows your apps, their order, the bar's position and shape as a QR code. The other person uses "Receive settings by QR" and either takes a photo or reads the QR from an image (such as a screenshot). The phone's camera app takes the photo; TraceDock does not use the camera permission. Receiving replaces the current apps, order, position, shape and touch settings (language and the driving lock are not copied; apps missing on the receiving phone are skipped). The QR contains your list of apps (no names or contacts), so choose who sees it.
+
+**Notification and tiles**: while the bar runs, a persistent notification is shown. **Stop** in the notification stops the bar. While the driving lock is active, **Unlock for now** appears. A Quick Settings tile starts and stops the bar; another tile, "Rain / glove", switches rain/glove mode (add tiles from "Add a Quick Settings tile", or with the pencil (edit) in the Quick Settings panel).
+
+## Every setting
+
+Settings has three groups: **Bar look**, **Touch feel** and **Safety & app**. In Bar look, a sample bar at the top shows the result as you change things.
+
+### Bar look
+
+| Section | Setting | Values (default) | What changes |
+|---|---|---|---|
+| Button size and spacing | Button size | 36–80 dp (52) | Size of the icon circles. Bigger is easier to hit, but the apps are more likely not to fit and scroll |
+| | Button spacing | 0–32 dp (8) | Gap between icons. If you set the length yourself, the length grows or shrinks with size and spacing |
+| Bar color | Color inside the bar | 9 colors: navy (default), black, gray, blue, teal, green, orange, red, purple | The strip's color. White icons stay readable on all of them |
+| | Background opacity | 0–100% (70%) | How see-through the strip is. Lower shows more of the screen below |
+| When idle | Dim after | Never, 1–10 s (3 s) | Dims the bar after this long without a touch. A touch brings it back at once |
+| | Opacity when dimmed | 10–80% (35%) | How faint it gets. It never dims while editing or while the driving lock is on |
+| Position and shape | (explanation) | — | Long-press the bar to move it (near the left, right or bottom edge it sticks). Pull the circles while editing for length and bend |
+| | Bar direction | Horizontal (default), Vertical | Turns the bar horizontal or vertical; same as "Vertical / Horizontal" on the tray |
+| | Reset position · Auto length · Straighten | Buttons | Back to the starting place (unsticks it) / length set automatically from the number of apps / removes the bend |
+
+### Touch feel
+
+| Section | Setting | Values (default) | What changes |
+|---|---|---|---|
+| Launch and feedback | Launch timing | On release (default), On passing | On release: launch when you lift your finger. On passing: launch as soon as you enter another button. When the bar scrolls sideways, it is always the middle app on release |
+| | Vibration | Off, Light (default), Strong | Feedback on each button change, stronger at the ends. Choosing one plays it once |
+| | Large preview | On (default), Off | While tracing, shows the selected app large above the bar |
+| Scrolling feel (only when the apps don't fit and the bar scrolls sideways; otherwise the app under your finger is always chosen) | Swipe sensitivity | 40–160%, steps of 10% (100%) | How far the selection moves for the same finger movement. Lower it if the apps change too quickly |
+| | Swipe multiplier | ×1.0 (default), ×1.4, ×1.8, ×2.2 | Multiplies the sensitivity. Higher travels farther with a shorter swipe and keeps more momentum after you let go (×1.0 is the original motion) |
+| | Gliding to the center | Classic, Calm, Smooth, Lively (default) | How the bar comes to rest after a swipe, or when a tapped app glides to the center. Classic: the original glide; it does not carry your swipe's speed. Calm: stops promptly without bouncing. Smooth: eases in gently. Lively: follows your swipe's momentum and swings slightly past before settling. The app that opens is always the one in the center when you let go |
+| | Bring tapped apps to the center | On (default), Off | On: tapping an app that is not in the center first brings it there (it opens on a second tap or swipe-and-release). Off: the tapped app opens right away |
+| | Wrap around at the ends | Off (default), On | On: the first app appears after the last, so you can keep swiping round. Off: the bar stops at the ends |
+| Touch range | Touch range | 0–60 dp (16 dp) | How far outside the bar your finger still counts as on a button. Smaller is more precise; widen it for gloves or rough handling. A yellow band around the sample shows the range |
+| | Rain / glove mode | Off (default), On | Wider targets, keeps the selection if you drift, ignores very short touches. "+ Add a Quick Settings tile" adds a tile to switch it |
+
+If you upgraded from 2.2.12 or earlier, "Gliding to the center" now defaults to Lively. To get the old motion back, choose Classic (your apps, order and other settings stay).
+
+### Safety & app
+
+| Section | Setting | Values (default) | What it is |
+|---|---|---|---|
+| Safety | Lock the bar while driving | Off (default), On | When you are detected moving by car or bike, the bar dims and ignores touches (they pass through to the app below). Turning it on asks for the "Physical activity" permission. Detection uses the phone's physical-activity feature (Google Play services), may lag by tens of seconds to minutes and may not trigger, so treat it as an aid. "Unlock for now" in the notification releases it. Not available on phones without Google Play services |
+| Language | Language | Phone language, English, 日本語, 中文（简体）, 한국어, Español | Language of TraceDock's screens; it can differ from the phone's |
+| Updates | Check for new versions on start | On (default), Off | Only reads GitHub's public release list, at most once every 12 hours. Off: no automatic checks |
+| | Check now (Install, when a new version was found) | Button | Checks by hand and shows the result (up to date / version … is available / couldn't check) |
+| Troubleshooting | Run setup again | Button | Reopens the setup wizard; shows how many steps are done |
+| | Swipe log | Screen | One line per swipe: what TraceDock received when you lifted your finger (last 50, kept only on this phone, sent nowhere). If a swipe didn't open the app, take a screenshot of it right away. "Report this record" on an entry opens a report with it; "Clear the log" deletes all entries |
+| | Report a problem | Screen | Writes a problem report ([Reporting](#reporting-problems-and-security-issues)) |
+| About | Version, license, network | Display only | TraceDock's version, MIT License, and that it only connects to check for updates |
+
+---
+
+# Part 3 — Troubleshooting
+
+## Troubleshooting by symptom
+
+| Symptom | Likely cause and what to do |
+|---|---|
+| The bar doesn't appear | (1) If the home screen card says "Stopped", tap ▶. (2) The bar is hidden while TraceDock's own screens are open; leave the app. (3) Check that "Display over other apps" is allowed (Settings → Safety & app → Troubleshooting → Run setup again shows it). (4) It never shows over the Settings app (next row) |
+| The bar disappears when the Settings app is open | **This is how Android works.** On the Settings app and some other screens, Android hides other apps' overlays. It is not a fault; the bar comes back when you leave Settings |
+| The bar disappears or stops after a while | Battery management stopped it. (1) Run setup again and check "Exclude from battery optimization", "Turn on auto-start" and "Turn off Manage app if unused". (2) Example in the phone's settings (Android 16, Pixel): Settings → Apps → TraceDock → **App battery usage** → **Allow background usage** → **Unrestricted**. Names and places differ by manufacturer (a ColorOS example is in "What it does" in the README). (3) After a restart or an update, a bar that was running comes back by itself |
+| The "Display over other apps" switch is gray | In the wizard, tap "If the switch is gray or can't be turned on" → App info → ︙ at the top right → "Allow restricted settings" → go back and turn the switch on |
+| The bar is faint and ignores touches | (1) The driving lock is on (the notification says "Locked while moving") → "Unlock for now" in the notification. (2) If it is only dimmed because it was idle, a touch brings it back |
+| The apps change too fast to stop on the one I want | When the bar scrolls: Settings → Touch feel → Scrolling feel → lower **Swipe sensitivity**, set **Swipe multiplier** to ×1.0, set **Gliding to the center** to Calm or Classic |
+| A tap opens the app at once / a tap doesn't open the app | When the bar scrolls, this is "Bring tapped apps to the center" (on: glides to the center first; off: opens at once) |
+| A slight slip loses the selection / gloves don't work | Widen **Touch range**, turn on **Rain / glove mode** |
+| Touching near the bar hits the bar instead of the app below | Narrow **Touch range** |
+| Touching inside a bent bar doesn't reach the app below | Known limitation (the empty area inside the box around the bent shape doesn't pass touches). Straighten the bar or move it |
+| I traced and released but the app didn't open | Right away, open Settings → Safety & app → Troubleshooting → **Swipe log** and take a screenshot. You can add the entry to a report |
+| The brightness switch does nothing | It needs "Modify system settings". Allow it from the explanation shown the first time you use the switch |
+| There is no Internet switch | It does not exist on Android 8–9 (Android 10 and later only) |
+| An app is missing from the app picker | Dual (cloned) apps are not listed. Otherwise, please report it |
+| Updating says "App not installed" or "conflicts with an existing package" | The APK may have been signed with a different key, so it may not be official. **Do not uninstall and reinstall**; check where it came from |
+| "Couldn't check" for updates | Offline, for example. The app works as usual. Try again in Settings → Safety & app → Updates → Check now |
+| The driving lock can't be used | Not available on phones without Google Play services, or when the "Physical activity" permission was refused |
+
+**Reinstalling is the last resort.** Uninstalling deletes your apps and settings (if you saved the QR from "Share settings by QR" as an image beforehand, you can restore apps, order, position, shape and touch settings).
+
+## Known limitations
+
+- The bar does not show over the Settings app and some other screens; this is Android's behavior.
+- The app cannot read whether auto-start or background permission is on (in setup you tap "done" yourself).
+- Paths for manufacturers other than ColorOS have not been checked on real phones.
+- When the bar is bent, the empty area inside its bounding box doesn't pass touches to the app below.
+- Dual (cloned) apps are not listed.
+- Driving-lock detection may lag by tens of seconds to minutes, and may not trigger.
+- Up to 10 apps.
+
+## Reporting problems and security issues
+
+- Settings → Safety & app → Troubleshooting → **Report a problem**. Fill in "What happened", "Steps to reproduce" and "What you expected (optional)". The phone model, Android version and TraceDock version are added automatically (you can remove each). You can attach one swipe-log entry.
+- **Open an issue on GitHub** (needs a GitHub account), or **Copy** / **Share** the text. The app never sends anything by itself. It does not include your list of apps or any number that identifies your device.
+- Reports are received in this repository's [Issues](https://github.com/otoritan-dev/tracedock/issues).
 - **Security problems**: do not post them in Issues; use the channel in [SECURITY.md](../SECURITY.md).
-- Known limitations: [README, "Known limitations"](../README.md#known-limitations).
 
 ---
 
