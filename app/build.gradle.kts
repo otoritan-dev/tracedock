@@ -50,5 +50,5 @@ dependencies {
     // Maven Central の core-3.5.3（Apache-2.0）
     implementation("com.google.zxing:core:3.5.3")
     // B3：運転中ロック（Activity Recognition Transition API。Google Play 開発者サービス経由）
-    implementation("com.google.android.gms:play-services-location:21.3.0")
+    implementation("com.google.android.gms:play-services-location:21.4.0")
 }
