@@ -5,12 +5,13 @@
 This document is meant to be **given to an AI assistant so it can walk you through installing TraceDock on your own phone and answer your questions about using it**.
 How to use it: paste this file (or its URL) into any AI assistant and ask, for example, "I want to install TraceDock" or "How do I stick the bar to the edge of the screen?".
 People can also read it directly. Example screens are in [Screenshots](#screenshots).
+If a problem isn't solved, your AI assistant can write a report for the developer ([Getting it to the developer](#report)).
 
 Contents:
 
 - **Part 1 — Install**: [Check the phone](#check-the-phone) · [Download the APK](#download-the-latest-apk) · [Unknown apps](#allowing-unknown-apps) · [Permissions](#permissions-tracedock-needs-and-why) · [First-time setup](#first-time-setup) · [Updating](#updating)
 - **Part 2 — Use**: [Three gestures](#what-the-three-gestures-do) · [Editing](#editing-the-bar) · [Sticking to the edges](#sticking-to-the-edges) · [Device switches](#device-switches) · [Home screen](#the-home-screen) · [Every setting](#every-setting)
-- **Part 3 — Troubleshooting**: [By symptom](#troubleshooting-by-symptom) · [Known limitations](#known-limitations) · [Reporting](#reporting-problems-and-security-issues)
+- **Part 3 — Troubleshooting**: [By symptom](#troubleshooting-by-symptom) · [Known limitations](#known-limitations) · [Getting it to the developer](#report)
 
 ---
 
@@ -27,6 +28,7 @@ You are helping someone install and use the Android app TraceDock. Follow these 
 7. **Answer in the user's language.** TraceDock's own screens can be shown in English, Japanese, Chinese (Simplified), Korean or Spanish, chosen on the app's first screen.
 8. **Answer questions about using the app from Part 2 and Part 3.** When pointing to a setting, give its path (for example Settings → Touch feel → Scrolling feel → Swipe sensitivity) and its default, and say in a few words what changes. Never say the app has a feature that is not in this document.
 9. **When the user says something "doesn't work" or "doesn't open", go through the checks in Part 3 in order.** Do not jump to reinstalling (uninstalling deletes the user's apps and settings).
+10. **If a problem isn't solved, or looks like a bug, offer once to help get it to the developer.** How, and the report's shape: [Getting it to the developer](#report). Don't push; if the user declines, don't ask again.
 
 ---
 
@@ -234,7 +236,7 @@ If you upgraded from 2.2.12 or earlier, "Gliding to the center" now defaults to 
 | | Check now (Install, when a new version was found) | Button | Checks by hand and shows the result (up to date / version … is available / couldn't check) |
 | Troubleshooting | Run setup again | Button | Reopens the setup wizard; shows how many steps are done |
 | | Swipe log | Screen | One line per swipe: what TraceDock received when you lifted your finger (last 50, kept only on this phone, sent nowhere). If a swipe didn't open the app, take a screenshot of it right away. "Report this record" on an entry opens a report with it; "Clear the log" deletes all entries |
-| | Report a problem | Screen | Writes a problem report ([Reporting](#reporting-problems-and-security-issues)) |
+| | Report a problem | Screen | Writes a problem report ([Getting it to the developer](#report)) |
 | About | Version, license, network | Display only | TraceDock's version, MIT License, and that it only connects to check for updates |
 
 ---
@@ -265,6 +267,8 @@ If you upgraded from 2.2.12 or earlier, "Gliding to the center" now defaults to 
 
 **Reinstalling is the last resort.** Uninstalling deletes your apps and settings (if you saved the QR from "Share settings by QR" as an image beforehand, you can restore apps, order, position, shape and touch settings).
 
+If none of this solves it, [there is a way to get it to the developer](#report) — your AI assistant can write the report.
+
 ## Known limitations
 
 - The bar does not show over the Settings app and some other screens; this is Android's behavior.
@@ -275,12 +279,68 @@ If you upgraded from 2.2.12 or earlier, "Gliding to the center" now defaults to 
 - Driving-lock detection may lag by tens of seconds to minutes, and may not trigger.
 - Up to 10 apps.
 
-## Reporting problems and security issues
+<a id="report"></a>
 
-- Settings → Safety & app → Troubleshooting → **Report a problem**. Fill in "What happened", "Steps to reproduce" and "What you expected (optional)". The phone model, Android version and TraceDock version are added automatically (you can remove each). You can attach one swipe-log entry.
-- **Open an issue on GitHub** (needs a GitHub account), or **Copy** / **Share** the text. The app never sends anything by itself. It does not include your list of apps or any number that identifies your device.
-- Reports are received in this repository's [Issues](https://github.com/otoritan-dev/tracedock/issues).
-- **Security problems**: do not post them in Issues; use the channel in [SECURITY.md](../SECURITY.md).
+## Getting it to the developer (reports and requests)
+
+TraceDock is improved through reports from the people who use it. When something doesn't work the way you expect, or is hard to understand, there is a way for it to reach the developer — and if you ask, your AI assistant will write the report for you.
+
+### How the AI should help with a report
+
+1. **First, try to solve it with this document.** Usage questions: Part 2. Something not working: [Troubleshooting by symptom](#troubleshooting-by-symptom).
+2. **If it is still not solved, or the behavior looks like a bug, offer once.** For example: "If you like, I can write a report for the developer — you would only need to paste it." If the user declines, don't ask again. If the problem was solved, there is no need to offer (at most, mention that unclear parts of the docs can be reported too).
+3. **Collect what the report needs from the conversation, and ask only for what is missing.**
+   - TraceDock version (shown at the very bottom of the app's home screen as "TraceDock 2.2.25 · …")
+   - Phone maker, model and Android version
+   - Steps to reproduce (numbered)
+   - What the user expected and what actually happened
+   - Related settings (rain/glove mode, driving lock, curved bar, Quick Settings tile, QR share, update check, etc.)
+   - Where the APK came from (this repository's Releases or not)
+   - If a trace-and-release didn't open an app: whether there is a screenshot of Settings → Safety & app → Troubleshooting → Swipe log
+4. **Keep personal information out.** No names, phone numbers, addresses or work area, and no screenshots showing notifications, other apps' content or location. If the user's words include any, remove them before writing the report.
+5. **Give the report in the template below, as a single code block** so the user can copy it in one go. Write it in the user's language (the issue form's field names are in English and Japanese).
+6. **Suggest one way to send it, matching the user's situation** (see "How to send it").
+
+### Report template
+
+The order matches the fields of the "Bug report" issue form on GitHub.
+
+```text
+■ TraceDock version
+2.2.25
+
+■ Phone maker and Android version
+(e.g.) Google Pixel 8 / Android 16
+
+■ Steps to reproduce
+1. (e.g.) Put the bar vertically on the right edge
+2. (e.g.) Trace from bottom to top
+3. (e.g.) Release on the maps app
+
+■ What you expected and what happened
+Expected: (e.g.) the maps app opens
+Happened: (e.g.) nothing opens; the bar stays
+
+■ Related settings
+(e.g.) Rain / glove mode on, curved bar
+
+■ Where did you get the APK?
+From this repository's Releases page
+
+■ Anything else
+(e.g.) Screenshot of the swipe log (attached)
+```
+
+For a request or "this part is hard to understand", "What I want to do" and "What's in the way" are enough in place of the steps and expected/actual.
+
+### How to send it
+
+- **With a GitHub account**: open <https://github.com/otoritan-dev/tracedock/issues/new/choose>.
+  - For a bug, choose **Bug report** and paste each part of the report into the field with the same name.
+  - For requests or unclear parts (not a bug), open a blank issue and paste the report as it is.
+- **From the app**: Settings → Safety & app → Troubleshooting → **Report a problem**. Paste the report into "What happened", "Steps to reproduce" and "What you expected" (the app adds the phone model, Android version and TraceDock version itself; you can remove each). You can attach one swipe-log entry. **Open an issue on GitHub** opens an issue form with the text filled in (needs a GitHub account). The app never sends anything by itself.
+- **Without a GitHub account**: **Copy** the report into a notes app, or **Share** it to yourself (the app's "Report a problem" screen also has Copy and Share). The developer receives reports in this repository's [Issues](https://github.com/otoritan-dev/tracedock/issues), so a GitHub account is needed for it to reach them. If you keep the text, you can paste it as it is once you have an account.
+- **Security problems** (weaknesses others could abuse): do not post them in Issues; use the private channel in [SECURITY.md](../SECURITY.md).
 
 ---
 
