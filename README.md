@@ -38,7 +38,7 @@ Everything else lives in Quick Settings tiles or the Settings screen.
 - The app only allows HTTPS and only GitHub addresses; every release build is checked automatically for this.
 - It only launches apps. It does not read the screen or the content of other apps.
 - It reads the list of installed apps only to show the app picker.
-- **Report a problem** (Settings → Safety & app → Troubleshooting) only prepares a text. It contains what you write, and — each removable — the device model, the Android version and the TraceDock version, plus a swipe record if you attach one. Nothing is sent by the app; the text leaves your phone only when you copy or share it.
+- **Report a problem** (Settings → Safety & app → Troubleshooting) only prepares a text. It contains what you write, and — each removable — the device model, the Android version and the TraceDock version, plus a swipe record if you attach one. Nothing is sent by the app; the text leaves your phone only when you copy or share it, or open an issue on GitHub. Problem reports are received in this repository's [Issues](../../issues).
 - The settings QR contains your list of apps (no names or contacts). Choose who you show it to.
 - The driving lock uses the “Physical activity” permission only when you turn it on. Detection runs in Google Play services (Google's software on your phone, under Google's terms); TraceDock only receives “started / stopped moving by car or bike” and keeps nothing.
 
@@ -64,8 +64,8 @@ Everything else lives in Quick Settings tiles or the Settings screen.
 - Download the APK from this repository's **Releases** page and open it on your phone. Android will ask you to allow installs from that browser or file app.
 - Each release lists the SHA-256 of the APK so you can check the file.
 - **The official source is this repository's Releases page** (https://github.com/otoritan-dev/tracedock/releases). If someone sent you the APK (for example by direct message), install it only after checking that its SHA-256 matches the release notes here.
-  - Windows (PowerShell): `Get-FileHash .\tracedock-v2.2.24.apk -Algorithm SHA256`
-  - macOS / Linux: `shasum -a 256 tracedock-v2.2.24.apk`
+  - Windows (PowerShell): `Get-FileHash .\tracedock-v2.2.25.apk -Algorithm SHA256`
+  - macOS / Linux: `shasum -a 256 tracedock-v2.2.25.apk`
   - On a phone only: open the Releases page in the phone's browser and download from there.
 - Release APKs are built and signed by GitHub Actions from a tag. Signing certificate SHA-256:
   `3D:08:B6:31:5F:66:C8:6D:23:D6:0A:CB:57:D1:C5:58:E9:1E:6B:A8:E9:C6:11:1A:D2:04:5C:46:68:CC:0C:06`

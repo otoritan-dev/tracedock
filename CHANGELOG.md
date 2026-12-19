@@ -1,13 +1,30 @@
 # Changelog
 
-## 2.2.24
+## 2.2.25
 
-First release published from this repository. 2.2.3 to 2.2.23 were test builds and were not published. The changes since 2.2.12 are listed under 2.2.23 below; 2.2.24 adds nothing on top of them except the change of update address.
+First release published from this repository. 2.2.3 to 2.2.24 were test builds and were not published. The changes since 2.2.12 are listed under 2.2.23 below (new features end there); 2.2.24 only changed the update address, and 2.2.25 only changes how problems are reported.
 
 ### If you are updating from 2.2.12 — the glide changes
 
-- **The default way the bar glides to the center is now “Lively”.** 2.2.12 had no such setting, so after you install 2.2.24 over 2.2.12 the bar uses Lively: it follows your swipe's momentum and swings slightly past before settling. To get the 2.2.12 motion back: Settings → Touch feel → Scrolling feel → Gliding to the center → **Classic**.
+- **The default way the bar glides to the center is now “Lively”.** 2.2.12 had no such setting, so after you install 2.2.25 over 2.2.12 the bar uses Lively: it follows your swipe's momentum and swings slightly past before settling. To get the 2.2.12 motion back: Settings → Touch feel → Scrolling feel → Gliding to the center → **Classic**.
 - Your apps, layout and other settings stay.
+
+### Changed
+
+- **Reporting problems:** problem reports are now received as [Issues](../../issues) in this repository. Report a problem (Settings → Safety & app → Troubleshooting) shows an **Open an issue on GitHub** button and says where reports go; Copy and Share work as before. The note that called this a pre-release version is gone.
+- No features were added or changed compared with 2.2.24.
+
+### Permission changes
+
+None. The same 14 permissions as 2.2.24, 2.2.23 and 2.2.12 (checked by CI on every release build).
+
+### Known limitations
+
+- The same as 2.2.23 (see below).
+
+## 2.2.24
+
+Test build, not published. It only changed the update address; see 2.2.25 above for the change of the default glide when updating from 2.2.12.
 
 ### Changed
 
@@ -24,7 +41,7 @@ None. The same 14 permissions as 2.2.23 and 2.2.12 (checked by CI on every relea
 
 ## 2.2.23
 
-Test build, not published. This section lists the changes since 2.2.12; the 2.2.12 section below describes everything up to then. No permission changes. For the change of the default glide when updating from 2.2.12, see 2.2.24 above.
+Test build, not published. This section lists the changes since 2.2.12; the 2.2.12 section below describes everything up to then. No permission changes. For the change of the default glide when updating from 2.2.12, see 2.2.25 above.
 
 ### Added
 

@@ -38,7 +38,7 @@
 - 应用只允许 HTTPS，且只连接 GitHub（每次发布构建都会自动检查）
 - 只负责启动应用，不读取屏幕或其他应用的内容
 - 读取已安装应用列表只是为了显示选择页面
-- **报告问题**（设置 → 安全与管理 → 遇到问题时）只生成一段文字：你写的内容，以及可逐项去掉的机型、Android 版本和 TraceDock 版本，附加时还有一条滑动记录。应用不会发送任何内容，只有你复制或分享时才会离开手机
+- **报告问题**（设置 → 安全与管理 → 遇到问题时）只生成一段文字：你写的内容，以及可逐项去掉的机型、Android 版本和 TraceDock 版本，附加时还有一条滑动记录。应用不会发送任何内容，只有你复制、分享或在 GitHub 上提交时才会离开手机。问题报告在本仓库的 [Issues](../../issues) 接收
 - 设置二维码包含已登记的应用列表（不含姓名或联系人）。请选择给谁看
 - 驾驶锁定仅在你开启时使用“身体活动”权限，检测在 Google Play 服务（手机上的 Google 软件，遵循 Google 的条款）中进行；TraceDock 只接收“开始／结束乘车或骑车移动”，不做记录
 
@@ -64,8 +64,8 @@
 - 从本仓库的 **Releases** 下载 APK，在手机上打开。系统会要求允许从该浏览器或文件应用安装
 - 每个版本都附有 APK 的 SHA-256，可用于核对文件
 - **官方获取渠道是本仓库的 Releases（https://github.com/otoritan-dev/tracedock/releases）。** 如果 APK 是别人发给你的（例如私信），请先确认其 SHA-256 与发布说明完全一致再安装
-  - Windows（PowerShell）: `Get-FileHash .\tracedock-v2.2.24.apk -Algorithm SHA256`
-  - macOS／Linux: `shasum -a 256 tracedock-v2.2.24.apk`
+  - Windows（PowerShell）: `Get-FileHash .\tracedock-v2.2.25.apk -Algorithm SHA256`
+  - macOS／Linux: `shasum -a 256 tracedock-v2.2.25.apk`
   - 只有手机时：用手机浏览器打开 Releases 页面并直接下载
 - 发布的 APK 由 GitHub Actions 从标签构建并签名。签名证书 SHA-256：
   `3D:08:B6:31:5F:66:C8:6D:23:D6:0A:CB:57:D1:C5:58:E9:1E:6B:A8:E9:C6:11:1A:D2:04:5C:46:68:CC:0C:06`

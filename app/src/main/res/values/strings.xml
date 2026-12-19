@@ -320,8 +320,8 @@
     <string name="tr_fingers">%1$d fingers</string>
     <!-- v2.2.7（028）不具合の報告 -->
     <string name="report_title">Report a problem</string>
-    <string name="report_entry_sub">Write what happened and send it by copy or share (the app never sends anything by itself)</string>
-    <string name="report_privacy">The app never sends this text by itself. It only leaves your phone when you choose copy or share. It does not include your list of apps or any number that identifies your device.</string>
+    <string name="report_entry_sub">Write what happened and open a GitHub issue, or copy or share it (the app never sends anything by itself)</string>
+    <string name="report_privacy">The app never sends this text by itself. It only leaves your phone when you choose copy, share or open an issue on GitHub. It does not include your list of apps or any number that identifies your device.</string>
     <string name="report_what">What happened</string>
     <string name="report_what_hint">e.g. I swiped to Maps over Uber and let go, but it didn’t open</string>
     <string name="report_steps">Steps to reproduce</string>
@@ -341,8 +341,7 @@
     <string name="report_copy">Copy</string>
     <string name="report_share">Share</string>
     <string name="report_github">Open an issue on GitHub</string>
-    <string name="report_github_note">Opening an issue needs a GitHub account. Without one, send the report by copy or share.</string>
-    <string name="report_prepublic_note">This is a pre-release version. Please send the report to the developer by copy or share.</string>
+    <string name="report_github_note">Problem reports are received as GitHub Issues (%1$s). Opening an issue needs a GitHub account. Without one, you can still keep the report text by copy or share.</string>
     <string name="report_too_long">The report is too long for a link, so the full text has been copied. Tap OK to open an empty issue page, then paste it into the description.</string>
     <string name="report_copied">Report copied</string>
     <string name="report_empty">Please write what happened</string>

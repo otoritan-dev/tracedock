@@ -28,7 +28,7 @@ import android.widget.Toast
  * - 自動で付く 3 つ（機種名・Android の版・TraceDock の版）は、項目ごとに外せる
  * - なぞりの記録を 1 件添えられる（記録の画面から選んで開く／この画面で直近から選ぶ）。添えた記録も外せる
  * - 下に、送る全文をそのまま出す（プレビュー＝送る本文。Report.text で作る）
- * - 送り方：コピー・共有。公開後は GitHub の起票画面も（Report.ISSUES_OPEN）。アプリが自分で送ることはしない
+ * - 送り方：コピー・共有・GitHub の起票画面（Report.ISSUES_OPEN、v2.2.25 から true）。アプリが自分で送ることはしない
  * - 書いている間はバーを隠す（字や入力欄を塞がないように。なぞりの記録の画面と同じ）
  */
 class ReportActivity : Activity() {
@@ -114,10 +114,7 @@ class ReportActivity : Activity() {
         col.addView(btns, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = kit.px(10f) })
         if (Report.ISSUES_OPEN) {
             col.addView(kit.button(getString(R.string.report_github), Glyph.Kind.CHEVRON) { openIssue() }, LinearLayout.LayoutParams(-1, -2))
-            col.addView(kit.text(getString(R.string.report_github_note), 12.5f, Ui.SUB).apply { setPadding(kit.px(4f), kit.px(8f), kit.px(4f), 0) })
-        } else {
-            // 公開前：非公開のリポジトリへのリンクは出さない。コピーか共有で開発者へ
-            col.addView(kit.text(getString(R.string.report_prepublic_note), 12.5f, Ui.SUB).apply { setPadding(kit.px(4f), kit.px(2f), kit.px(4f), 0) })
+            col.addView(kit.text(getString(R.string.report_github_note, Updater.REPO), 12.5f, Ui.SUB).apply { setPadding(kit.px(4f), kit.px(8f), kit.px(4f), 0) })
         }
 
         bindTrace()

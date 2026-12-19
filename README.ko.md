@@ -39,7 +39,7 @@ Android 화면에 떠 있는 앱 전환 바. 바를 손가락으로 밀다가 �
 - 앱을 실행만 하고 화면이나 다른 앱의 내용은 읽지 않습니다
 - 설치된 앱 목록은 앱 선택 화면을 위해서만 읽습니다
 - 설정 QR에는 등록한 앱 목록이 들어갑니다(이름이나 연락처는 없음). 보여 줄 상대를 고르세요
-- **문제 신고**(설정 → 안전과 관리 → 문제가 있을 때)는 신고 글을 만들기만 합니다. 들어가는 것은 직접 쓴 글과, 하나씩 뺄 수 있는 기종·Android 버전·TraceDock 버전, 첨부한 경우 스와이프 기록 1건입니다. 앱은 아무것도 보내지 않으며, 복사나 공유할 때만 밖으로 나갑니다
+- **문제 신고**(설정 → 안전과 관리 → 문제가 있을 때)는 신고 글을 만들기만 합니다. 들어가는 것은 직접 쓴 글과, 하나씩 뺄 수 있는 기종·Android 버전·TraceDock 버전, 첨부한 경우 스와이프 기록 1건입니다. 앱은 아무것도 보내지 않으며, 복사나 공유하거나 GitHub에 이슈를 올릴 때만 밖으로 나갑니다. 문제 신고는 이 저장소의 [Issues](../../issues)에서 받습니다
 - 운전 중 잠금은 사용자가 켰을 때만 "신체 활동" 권한을 씁니다. 판정은 Google Play 서비스(기기에 있는 Google 소프트웨어, Google 약관 적용) 안에서 이루어지며, TraceDock이 받는 것은 "차·자전거 이동 시작/종료"뿐이고 기록하지 않습니다
 
 ## 권한과 이유
@@ -64,8 +64,8 @@ Android 화면에 떠 있는 앱 전환 바. 바를 손가락으로 밀다가 �
 - 이 저장소의 **Releases**에서 APK를 받아 기기에서 엽니다. 브라우저나 파일 앱의 설치 허용을 요청받습니다
 - 각 릴리스에 APK의 SHA-256을 적어 두었습니다. 파일 확인에 쓰세요
 - **공식 입수처는 이 저장소의 Releases(https://github.com/otoritan-dev/tracedock/releases)입니다.** 다른 사람에게 APK를 받았다면(DM 등) 릴리스 노트의 SHA-256과 모든 자리가 일치하는지 확인한 뒤 설치하세요
-  - Windows(PowerShell): `Get-FileHash .\tracedock-v2.2.24.apk -Algorithm SHA256`
-  - macOS·Linux: `shasum -a 256 tracedock-v2.2.24.apk`
+  - Windows(PowerShell): `Get-FileHash .\tracedock-v2.2.25.apk -Algorithm SHA256`
+  - macOS·Linux: `shasum -a 256 tracedock-v2.2.25.apk`
   - 휴대폰만 있을 때: 휴대폰 브라우저로 Releases 페이지를 열고 거기서 직접 받으세요
 - 릴리스 APK는 태그에서 GitHub Actions가 빌드하고 서명합니다. 서명 인증서 SHA-256:
   `3D:08:B6:31:5F:66:C8:6D:23:D6:0A:CB:57:D1:C5:58:E9:1E:6B:A8:E9:C6:11:1A:D2:04:5C:46:68:CC:0C:06`

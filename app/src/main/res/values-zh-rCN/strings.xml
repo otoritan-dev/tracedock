@@ -310,8 +310,8 @@
     <string name="tr_fingers">%1$d 根手指</string>
     <!-- v2.2.7（028）不具合の報告 -->
     <string name="report_title">报告问题</string>
-    <string name="report_entry_sub">写下发生了什么，通过复制或分享发送（应用不会自行发送任何内容）</string>
-    <string name="report_privacy">应用不会自动发送这段文字。只有在你选择复制或分享时才会离开手机。不包含你登记的应用列表，也不包含可识别设备的编号。</string>
+    <string name="report_entry_sub">写下发生了什么，在 GitHub 上提交，或通过复制或分享发送（应用不会自行发送任何内容）</string>
+    <string name="report_privacy">应用不会自动发送这段文字。只有在你选择复制、分享或在 GitHub 上提交时才会离开手机。不包含你登记的应用列表，也不包含可识别设备的编号。</string>
     <string name="report_what">发生了什么</string>
     <string name="report_what_hint">例：在 Uber 上滑到地图后松开，但没有打开</string>
     <string name="report_steps">复现步骤</string>
@@ -331,8 +331,7 @@
     <string name="report_copy">复制</string>
     <string name="report_share">分享</string>
     <string name="report_github">在 GitHub 上提交问题</string>
-    <string name="report_github_note">在 GitHub 上提交需要 GitHub 账号。没有账号时，请通过复制或分享发送。</string>
-    <string name="report_prepublic_note">这是发布前的版本。请通过复制或分享把报告发给开发者。</string>
+    <string name="report_github_note">问题报告通过 GitHub Issues（%1$s）接收。在 GitHub 上提交需要 GitHub 账号。没有账号时，也可以通过复制或分享保存报告文字。</string>
     <string name="report_too_long">报告太长，无法放进链接，已复制全文。点“OK”后会打开空白的提交页面，请粘贴到正文中。</string>
     <string name="report_copied">已复制报告</string>
     <string name="report_empty">请填写“发生了什么”</string>

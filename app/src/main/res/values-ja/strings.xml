@@ -319,8 +319,8 @@
     <string name="tr_fingers">指 %1$d 本</string>
     <!-- v2.2.7（028）不具合の報告 -->
     <string name="report_title">不具合を報告する</string>
-    <string name="report_entry_sub">起きたことを書いて、コピーか共有で送ります（アプリが勝手に送ることはありません）</string>
-    <string name="report_privacy">アプリはこの文を自動では送りません。外へ出るのは、あなたがコピー・共有を選んだ時だけです。登録しているアプリの一覧や、端末を特定する番号は入りません。</string>
+    <string name="report_entry_sub">起きたことを書いて、GitHub で起票するか、コピーか共有で送ります（アプリが勝手に送ることはありません）</string>
+    <string name="report_privacy">アプリはこの文を自動では送りません。外へ出るのは、あなたがコピー・共有・GitHub で起票を選んだ時だけです。登録しているアプリの一覧や、端末を特定する番号は入りません。</string>
     <string name="report_what">起きたこと</string>
     <string name="report_what_hint">例：Uber の上で地図までなぞって離したが、開かなかった</string>
     <string name="report_steps">再現の手順</string>
@@ -340,8 +340,7 @@
     <string name="report_copy">コピー</string>
     <string name="report_share">共有</string>
     <string name="report_github">GitHub で起票する</string>
-    <string name="report_github_note">GitHub で起票するには GitHub のアカウントが要ります。アカウントがなければ、コピーか共有で送ってください。</string>
-    <string name="report_prepublic_note">この版は公開前の版です。報告は、コピーか共有で開発者へ送ってください。</string>
+    <string name="report_github_note">不具合の報告は GitHub の Issues（%1$s）で受け付けています。起票には GitHub のアカウントが要ります。アカウントがなくても、コピーか共有で報告文を手元に残せます。</string>
     <string name="report_too_long">報告文が長くてリンクに入りきらないため、本文の全文をコピーしました。OK を押すと、本文が空の起票画面を開きます。本文の欄に貼り付けてください。</string>
     <string name="report_copied">報告文をコピーしました</string>
     <string name="report_empty">「起きたこと」を書いてください</string>

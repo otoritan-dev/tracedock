@@ -310,8 +310,8 @@
     <string name="tr_fingers">손가락 %1$d개</string>
     <!-- v2.2.7（028）不具合の報告 -->
     <string name="report_title">문제 신고하기</string>
-    <string name="report_entry_sub">일어난 일을 적고 복사나 공유로 보냅니다(앱이 스스로 보내는 일은 없습니다)</string>
-    <string name="report_privacy">앱은 이 글을 자동으로 보내지 않습니다. 복사나 공유를 고를 때만 밖으로 나갑니다. 등록한 앱 목록이나 기기를 특정하는 번호는 들어가지 않습니다.</string>
+    <string name="report_entry_sub">일어난 일을 적고 GitHub에 이슈로 올리거나 복사나 공유로 보냅니다(앱이 스스로 보내는 일은 없습니다)</string>
+    <string name="report_privacy">앱은 이 글을 자동으로 보내지 않습니다. 복사, 공유, GitHub에 이슈 올리기를 고를 때만 밖으로 나갑니다. 등록한 앱 목록이나 기기를 특정하는 번호는 들어가지 않습니다.</string>
     <string name="report_what">일어난 일</string>
     <string name="report_what_hint">예: Uber 위에서 지도까지 스와이프하고 뗐는데 열리지 않았다</string>
     <string name="report_steps">재현 순서</string>
@@ -331,8 +331,7 @@
     <string name="report_copy">복사</string>
     <string name="report_share">공유</string>
     <string name="report_github">GitHub에 이슈 올리기</string>
-    <string name="report_github_note">이슈를 올리려면 GitHub 계정이 필요합니다. 계정이 없으면 복사나 공유로 보내 주세요.</string>
-    <string name="report_prepublic_note">공개 전 버전입니다. 신고는 복사나 공유로 개발자에게 보내 주세요.</string>
+    <string name="report_github_note">문제 신고는 GitHub Issues(%1$s)에서 받습니다. 이슈를 올리려면 GitHub 계정이 필요합니다. 계정이 없어도 복사나 공유로 신고 글을 남겨 둘 수 있습니다.</string>
     <string name="report_too_long">신고 글이 길어 링크에 다 들어가지 않아 본문 전체를 복사했습니다. OK를 누르면 본문이 빈 이슈 화면이 열립니다. 본문 칸에 붙여 넣어 주세요.</string>
     <string name="report_copied">신고 글을 복사했습니다</string>
     <string name="report_empty">‘일어난 일’을 적어 주세요</string>

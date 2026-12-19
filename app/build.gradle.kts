@@ -15,8 +15,8 @@ android {
         applicationId = "io.github.okayokay312.tracedock"
         minSdk = 26
         targetSdk = 35
-        versionCode = 29
-        versionName = "2.2.24"
+        versionCode = 30
+        versionName = "2.2.25"
         // 更新の確認の試験用（手元だけ）：-PtracedockUpdateTestHost=10.0.2.2:8765 の時だけ、その場の試験サーバーを見る。
         // 配布のビルド（CI）では渡さないので空＝GitHub だけ。CI は APK の中の値と通信の設定を検査する
         buildConfigField("String", "UPDATE_TEST_HOST", "\"$updateTestHost\"")

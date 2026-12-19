@@ -17,10 +17,10 @@ import java.util.Locale
  */
 object Report {
     /**
-     * GitHub の起票画面を出すか。公開前（リポジトリが非公開）は false：起票のリンクを出さず、コピー・共有だけ。
-     * リポジトリを公開して Issues を受け付ける時に true にする。
+     * GitHub の起票画面を出すか。v2.2.25 から true（リポジトリの Issues で報告を受け付ける）。
+     * false にすると起票のリンクと案内を出さず、コピー・共有だけになる。
      */
-    const val ISSUES_OPEN = false
+    const val ISSUES_OPEN = true
     val ISSUES_NEW = "https://github.com/${Updater.REPO}/issues/new"
     /** 起票画面のリンクの長さの上限（GitHub は約 8KB で切る。余裕を見て）。超える時は本文をコピーして空の起票画面を開く。 */
     const val MAX_URL = 7000
