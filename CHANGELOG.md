@@ -1,8 +1,41 @@
 # Changelog
 
+## 2.2.23
+
+First release published from this repository. 2.2.3 to 2.2.22 were test builds and were not published. This section lists the changes since 2.2.12; the 2.2.12 section below describes everything up to then. No permission changes.
+
+### If you are updating from 2.2.12 — the glide changes
+
+- **The default way the bar glides to the center is now “Lively”.** 2.2.12 had no such setting, so after you install 2.2.23 over 2.2.12 the bar uses Lively: it follows your swipe's momentum and swings slightly past before settling. To get the 2.2.12 motion back: Settings → Touch feel → Scrolling feel → Gliding to the center → **Classic**.
+- Your apps, layout and other settings stay.
+
+### Added
+
+- **Home switch** on the bar: goes to the home screen. No extra permission. Add it like the other device switches.
+- **Gliding to the center** (Settings → Touch feel → Scrolling feel): Classic, Calm, Smooth or Lively (default Lively). Calm, Smooth and Lively keep the speed of your swipe when you let go. The app that opens is always the one in the center when you let go.
+- **Swipe multiplier** (×1.0, ×1.4, ×1.8, ×2.2; default ×1.0, the original motion) on top of the swipe sensitivity, for the carousel.
+- **Bring tapped apps to the center** (default on): tapping an app that is not in the center first brings it to the center; it opens when you tap it again or swipe and let go. Turn it off to open the tapped app right where it is.
+- **Wrap around at the ends** (default off): in the carousel, the first app follows the last one so you can keep swiping round.
+
+### Changed
+
+- **Settings are grouped into three screens:** Bar look, Touch feel, and Safety & app (driving lock, language, updates, troubleshooting, about). **Report a problem** is now under Safety & app → Troubleshooting, and the update settings under Safety & app → Updates.
+- **Moving the bar in edit mode:** a small move handle sits on the edge of the bar, in the middle, on the side away from where the apps open. It does not cover any app, works in every shape (carousel or not, portrait or landscape, against an edge or floating), and the system back gesture at the screen edge no longer takes it. The knobs at both ends still change the length and curve.
+- **Snapping to an edge:** the bar now sticks to the edge from the point that touched it first and settles along the edge smoothly, instead of jumping. The ends line up when the bar turns to match an edge.
+- While you carry the bar across the screen, the side the apps open toward no longer flips at the middle; it is decided by where you let go.
+- In the app picker, the device switches are shown in one compact row.
+
+### Permission changes
+
+None. The same 14 permissions as 2.2.12 (checked by CI on every release build).
+
+### Known limitations
+
+- When you go back from the TraceDock app to the home screen, the bar reappears once Android has finished the switch; with gesture navigation this can take up to about a second.
+
 ## 2.2.12
 
-First release published from this repository. (2.2.3 to 2.2.11 were test builds and were not published; their changes are included here.)
+Test build, not published. This section sums up everything from the 2.2.3 test build to 2.2.12.
 
 ### Added
 

@@ -178,6 +178,43 @@ class Prefs(context: Context) {
         get() = sp.getInt("swipe_pct", SWIPE_PCT_DEFAULT).coerceIn(SWIPE_PCT_MIN, SWIPE_PCT_MAX)
         set(v) = sp.edit().putInt("swipe_pct", v.coerceIn(SWIPE_PCT_MIN, SWIPE_PCT_MAX)).apply()
 
+    /**
+     * 2.2.13：カルーセルの寄せの動き（離した後の寄せ M-14・タップの寄せ M-15）。SETTLE_A〜D。
+     * 2.2.15：実験の切り替えを正式な設定にした。既定は D（いきおい）。値は設定画面で押した時にしか書かないので、
+     * 2.2.13／2.2.14 で一度も押していない人は値が無く D になり、押した人（A を含む）はその値を引き継ぐ。
+     * QR の設定の受け渡しには入れない（同じ「操作の感覚」のなぞりの感度・有効範囲と同じく、手触りは端末ごとに選ぶ物のため）
+     */
+    var settleMode: Int
+        get() = sp.getInt("settle_mode", SETTLE_D).coerceIn(SETTLE_A, SETTLE_D)
+        set(v) = sp.edit().putInt("settle_mode", v.coerceIn(SETTLE_A, SETTLE_D)).apply()
+
+    /**
+     * 2.2.17（043）：カルーセルのなぞりの倍率（GAINS の番号。既定 0＝×1.0 で 2.2.16 と同じ）。
+     * 感度（036）とは別に持ち、掛け合わせて使う（DockService の swipeK＝感度 ÷ 100 × 倍率）。感度 100% の時は倍率が素の倍率。
+     * 離した時の初速は帯の見えている速さを測るので、同じ倍率が掛かる。
+     * 2.2.22（051）：実験用の欄から正式な設定へ。実験版で選んだ値を引き継ぐため、設定のキーは実験版の "exp_gain" のまま。
+     * QR の設定の受け渡しには入れない（寄せの動き・感度と同じく、手触りは端末ごとに選ぶ物のため）
+     */
+    var swipeGain: Int
+        get() = sp.getInt("exp_gain", 0).coerceIn(0, GAINS.size - 1)
+        set(v) = sp.edit().putInt("exp_gain", v.coerceIn(0, GAINS.size - 1)).apply()
+
+    /**
+     * 2.2.22（051・038）：カルーセルで中心にないアイテムを押した時、まず中心へ寄せる（既定 ON＝2.1 からの動き。起動は次に中心を
+     * 押す・なぞって放す）。OFF は押したアイテムをその場で起動する（帯は動かさない）。編集中は ON/OFF に関わらず寄せる。
+     */
+    var tapSettle: Boolean
+        get() = sp.getBoolean("tap_settle", true)
+        set(v) = sp.edit().putBoolean("tap_settle", v).apply()
+
+    /**
+     * 2.2.22（051・040）：カルーセルの端の先に反対側の端を続けて見せ、そのままなぞって回れるようにする（既定 OFF＝端で止まる）。
+     * 編集中は使わない（並べ替えで同じアイテムが 2 か所に見えないように）。
+     */
+    var loopView: Boolean
+        get() = sp.getBoolean("loop_view", false)
+        set(v) = sp.edit().putBoolean("loop_view", v).apply()
+
     /** v2.2.1：編集中にアイコンを 1 つ掴んで動かしたことがある（並べ替えの見本はもう出さない）。 */
     var reorderLearned: Boolean
         get() = sp.getBoolean("reorder_learned", false)
@@ -321,6 +358,17 @@ class Prefs(context: Context) {
         const val SWIPE_PCT_MAX = 160
         const val SWIPE_PCT_STEP = 10
         const val SWIPE_PCT_DEFAULT = 100
+        /** 2.2.17（043）：なぞりの倍率の段階（2.2.22 で正式な設定に）。 */
+        val GAINS = floatArrayOf(1.0f, 1.4f, 1.8f, 2.2f)
+
+        /** 2.2.13：寄せの動き。A＝従来の寄せ、B〜D＝バネ（質量 1。k＝(2π÷知覚時間)²、ζ＝減衰比）。 */
+        const val SETTLE_A = 0
+        const val SETTLE_B = 1
+        const val SETTLE_C = 2
+        const val SETTLE_D = 3
+        /** 画面の名前は A 従来の動き／B 落ち着いた（ζ 1.0・k 1500）／C なめらか（ζ 0.9・k 700）／D いきおい（ζ 0.8・k 380）。 */
+        fun settleStiffness(m: Int): Float = when (m) { SETTLE_B -> 1500f; SETTLE_C -> 700f; else -> 380f }
+        fun settleDamping(m: Int): Float = when (m) { SETTLE_B -> 1.0f; SETTLE_C -> 0.9f; else -> 0.8f }
     }
 }
 

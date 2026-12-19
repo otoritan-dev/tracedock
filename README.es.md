@@ -18,10 +18,12 @@ Todo lo demás está en los mosaicos de Ajustes rápidos o en Ajustes.
 ## Qué hace
 
 - **Carrusel cuando no caben.** Si los botones quedarían muy pequeños, toda la barra se desplaza de lado. La app del centro queda elegida; suelta para abrirla.
+- **Sensación al desplazar** (Ajustes → Sensación al tocar → Sensación al desplazar), para cuando la barra se desplaza: cómo llega al centro al soltar — **Clásico**, **Sereno**, **Suave** o **Vivo** (por defecto Vivo; Clásico es el movimiento de 2.2.12 y anteriores); un **multiplicador del deslizamiento** (×1.0, ×1.4, ×1.8, ×2.2; por defecto ×1.0) sobre la sensibilidad; **Llevar al centro la app tocada** (activado por defecto: al tocar, la app va primero al centro; desactivado, se abre al momento); y **Dar la vuelta en los extremos** (desactivado por defecto).
 - **Largo y curva.** La barra crece con el número de apps hasta la mitad del ancho de pantalla. En edición, tira de los círculos de los extremos: de lado cambia el largo, arriba o abajo la curva en arco. Baja el extremo izquierdo para el arco del pulgar derecho, el derecho para el izquierdo; útil en una esquina.
 - **Edición.** Los iconos tiemblan; toca **+** para elegir apps en una cuadrícula grande (pasa sola al siguiente hueco libre, así añades varias seguidas), arrastra para ordenar, suelta un icono en la papelera para quitarlo y toca **Listo** en la bandeja.
-- **Interruptores del teléfono.** Linterna (se enciende y apaga al momento) y paneles de Wi-Fi, Internet y Volumen, sin permisos extra. El **brillo de la pantalla** pasa por Auto → 30% → 60% → 100% → Auto cada vez que deslizas hasta él y sueltas; necesita el permiso «Modificar ajustes del sistema», que TraceDock pide (con una explicación) solo la primera vez que lo usas.
+- **Interruptores del teléfono.** Linterna (se enciende y apaga al momento), **Inicio** (va a la pantalla de inicio) y paneles de Wi-Fi, Internet y Volumen, sin permisos extra. El **brillo de la pantalla** pasa por Auto → 30% → 60% → 100% → Auto cada vez que deslizas hasta él y sueltas; necesita el permiso «Modificar ajustes del sistema», que TraceDock pide (con una explicación) solo la primera vez que lo usas.
 - **Mosaicos de Ajustes rápidos.** Iniciar/detener la barra y cambiar el modo lluvia/guantes desde el panel.
+- **Ajustes en tres grupos:** Aspecto de la barra, Sensación al tocar y Seguridad y app (bloqueo al conducir, idioma, actualizaciones, si algo falla, acerca de).
 - **Modo lluvia / guantes.** Zonas más amplias, mantiene la selección si el dedo se desvía, ignora toques muy cortos.
 - **Bloqueo al conducir (opcional).** Con el reconocimiento de actividad de Android, la barra se atenúa y deja pasar los toques cuando se detecta que vas en coche o bici. Puede tardar de decenas de segundos a minutos o no activarse: úsalo como ayuda.
 - **Compartir ajustes por QR.** Muestra un QR de tus apps, orden, posición y forma; un compañero lo lee con la app de cámara o desde una captura. TraceDock no tiene permiso de cámara.
@@ -32,12 +34,12 @@ Todo lo demás está en los mosaicos de Ajustes rápidos o en Ajustes.
 ## Privacidad
 
 - TraceDock **no recopila ningún dato.** Su única conexión es la **búsqueda de actualizaciones**: lee la lista pública de versiones de este repositorio en GitHub (`api.github.com`) y, cuando tocas Instalar, descarga el APK desde GitHub. No se envía nada sobre ti: ni nombre del dispositivo, ni uso, ni lista de apps, ni cuentas o tokens. Como con cualquier web, GitHub ve tu dirección IP.
-- La comprobación se hace al abrir la app, como mucho cada 12 horas. Desactívala en Ajustes → Funcionamiento y más → Actualizaciones y TraceDock dejará de comprobar automáticamente (solo se conecta cuando tocas “Buscar ahora”, o “Instalar” en una versión nueva ya encontrada). Sin conexión no pasa nada y la app funciona igual.
+- La comprobación se hace al abrir la app, como mucho cada 12 horas. Desactívala en Ajustes → Seguridad y app → Actualizaciones y TraceDock dejará de comprobar automáticamente (solo se conecta cuando tocas “Buscar ahora”, o “Instalar” en una versión nueva ya encontrada). Sin conexión no pasa nada y la app funciona igual.
 - La app solo permite HTTPS y solo direcciones de GitHub; se comprueba automáticamente en cada compilación de versión.
 - Solo abre apps. No lee la pantalla ni el contenido de otras apps.
 - Lee la lista de apps instaladas solo para mostrar el selector.
 - El QR de ajustes contiene tu lista de apps (sin nombres ni contactos). Elige a quién se lo enseñas.
-- **Informar de un problema** (Ajustes → Funcionamiento y más) solo prepara un texto: lo que escribes y, cada uno se puede quitar, el modelo del dispositivo, la versión de Android y la de TraceDock, más un registro de deslizamiento si lo adjuntas. La app no envía nada; el texto sale del teléfono solo cuando lo copias o compartes.
+- **Informar de un problema** (Ajustes → Seguridad y app → Si algo falla) solo prepara un texto: lo que escribes y, cada uno se puede quitar, el modelo del dispositivo, la versión de Android y la de TraceDock, más un registro de deslizamiento si lo adjuntas. La app no envía nada; el texto sale del teléfono solo cuando lo copias o compartes.
 - El bloqueo al conducir usa el permiso de “Actividad física” solo si lo activas. La detección ocurre en los servicios de Google Play (software de Google en tu teléfono, bajo las condiciones de Google); TraceDock solo recibe “empezó / terminó de moverse en coche o bici” y no guarda nada.
 
 ## Permisos y por qué
@@ -62,8 +64,8 @@ Todo lo demás está en los mosaicos de Ajustes rápidos o en Ajustes.
 - Descarga el APK de la página **Releases** de este repositorio y ábrelo en el teléfono. Android pedirá permitir instalaciones desde ese navegador o app de archivos.
 - Cada versión indica el SHA-256 del APK para comprobar el archivo.
 - **La fuente oficial es la página Releases de este repositorio** (https://github.com/otoritan-dev/tracedock/releases). Si alguien te envió el APK (por ejemplo por mensaje directo), instálalo solo después de comprobar que su SHA-256 coincide con las notas de la versión.
-  - Windows (PowerShell): `Get-FileHash .\tracedock-v2.2.12.apk -Algorithm SHA256`
-  - macOS / Linux: `shasum -a 256 tracedock-v2.2.12.apk`
+  - Windows (PowerShell): `Get-FileHash .\tracedock-v2.2.23.apk -Algorithm SHA256`
+  - macOS / Linux: `shasum -a 256 tracedock-v2.2.23.apk`
   - Solo con el teléfono: abre la página Releases en el navegador del teléfono y descarga desde ahí.
 - Los APK de las versiones los compila y firma GitHub Actions a partir de una etiqueta. SHA-256 del certificado de firma:
   `3D:08:B6:31:5F:66:C8:6D:23:D6:0A:CB:57:D1:C5:58:E9:1E:6B:A8:E9:C6:11:1A:D2:04:5C:46:68:CC:0C:06`
@@ -73,7 +75,7 @@ Todo lo demás está en los mosaicos de Ajustes rápidos o en Ajustes.
 ## Actualizaciones
 
 - Cuando se publica una versión nueva aquí, TraceDock muestra un aviso arriba en su pantalla principal. Toca **Instalar** para descargarla de GitHub e instalarla encima de la actual. Tus apps y ajustes se conservan.
-- También puedes comprobarlo a mano: Ajustes → Funcionamiento y más → Actualizaciones → Buscar ahora.
+- También puedes comprobarlo a mano: Ajustes → Seguridad y app → Actualizaciones → Buscar ahora.
 - Antes de pasar el archivo a Android, TraceDock comprueba que el nombre del paquete, la versión y la clave de firma coinciden con la app instalada. Android rechaza por sí mismo una actualización firmada con otra clave.
 - Siempre puedes actualizar a mano: descarga el nuevo APK de Releases e instálalo encima del anterior (no desinstales antes: se borran tus apps y ajustes).
 

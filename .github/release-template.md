@@ -8,7 +8,9 @@ TraceDock is a floating app-switcher bar for Android. Slide along the bar and le
 
 - A bar on any screen edge, portrait or landscape. Up to 10 apps; it scrolls like a carousel when they do not fit. Adjustable length, curve, size, spacing, color and fading.
 - Long-press to move the bar. It snaps to the screen edges and bends along them; the length and curve are remembered separately for portrait and landscape.
-- Device switches on the bar: flashlight, screen brightness (Auto → 30% → 60% → 100%), and the Wi-Fi, Internet and Volume panels.
+- Device switches on the bar: flashlight, screen brightness (Auto → 30% → 60% → 100%), Home, and the Wi-Fi, Internet and Volume panels.
+- Scrolling feel for the carousel: how the bar glides to the center (Classic, Calm, Smooth or Lively), a swipe multiplier, bringing a tapped app to the center, and wrap-around at the ends.
+- Settings in three groups: Bar look, Touch feel, and Safety & app.
 - Quick Settings tiles (start / stop, rain / glove mode), rain / glove mode, and an optional lock while driving.
 - Share your layout with a QR code. Report a problem as text that you copy or share yourself.
 - A setup wizard that asks for one setting per screen. English, Japanese, Simplified Chinese, Korean and Spanish.
@@ -75,7 +77,8 @@ What you need: a computer where the assistant can run commands, Android's SDK pl
 
 ### Known limitations
 
-- When you go back from the TraceDock app to the home screen, the bar reappears once Android has finished the switch. 2.2.12 removed TraceDock's own extra wait, but with gesture navigation Android itself can still take up to about a second to finish.
+- When you go back from the TraceDock app to the home screen, the bar reappears once Android has finished the switch; with gesture navigation this can take up to about a second.
+- Limitations that apply to this version are listed under “Known limitations” in [CHANGELOG.md](https://github.com/{{REPO}}/blob/v{{VERSION}}/CHANGELOG.md) and in the README.
 
 ### License
 
@@ -91,7 +94,9 @@ TraceDock は Android の画面に浮かぶアプリ切り替えのバーです�
 
 - 画面のどの辺にも置けるバー（縦置き・横置き）。アプリは 10 個まで、入りきらない時は流れるように送れます。長さ・曲げ・大きさ・間隔・色・使わない時の薄さを変えられます
 - 長押しでバーを動かせます。画面の端に吸い付いて端に沿って曲がり、長さと曲げは縦置き・横置きで別々に覚えます
-- 端末のスイッチをバーに置けます：ライト、画面の明るさ（自動 → 30% → 60% → 100%）、Wi-Fi・インターネット・音量のパネル
+- 端末のスイッチをバーに置けます：ライト、画面の明るさ（自動 → 30% → 60% → 100%）、ホーム、Wi-Fi・インターネット・音量のパネル
+- 流れる並びの手触りを選べます：中心へ寄る動き（従来の動き・落ち着いた・なめらか・いきおい）、なぞりの倍率、押したアプリを中心へ寄せる、端から反対の端へつなげる
+- 設定は 3 つに分類：バーの見た目・操作の感覚・安全と管理
 - クイック設定のタイル（開始・停止、雨・手袋モード）、雨・手袋モード、運転中のロック（使う時だけ）
 - QR コードで並びを受け渡し。不具合の報告は文を作るだけで、送るのは自分でコピー・共有した時だけ
 - 1 画面に 1 つずつの初期設定。英語・日本語・中国語（簡体）・韓国語・スペイン語
@@ -152,7 +157,8 @@ Android 8.0 以上で動きます。
 
 ### 既知の制限
 
-- TraceDock のアプリからホームの画面へ戻ると、Android が画面の切り替えを終えた時にバーが戻ります。2.2.12 で TraceDock 側の待ちはなくしましたが、ジェスチャで戻る時は Android の切り替えそのものに 1 秒ほどかかることがあります。
+- TraceDock のアプリからホームの画面へ戻ると、Android が画面の切り替えを終えた時にバーが戻ります。ジェスチャで戻る時は、この切り替えに 1 秒ほどかかることがあります
+- この版に当てはまる制限は、[CHANGELOG.md](https://github.com/{{REPO}}/blob/v{{VERSION}}/CHANGELOG.md) の「Known limitations」と README にも載せています
 
 ### ライセンス
 

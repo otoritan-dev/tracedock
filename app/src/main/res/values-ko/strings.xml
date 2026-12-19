@@ -140,9 +140,9 @@
     <string name="main_footer">TraceDock %1$s · 업데이트 확인할 때만 연결</string>
 
     <string name="settings_title">설정</string>
-    <string name="settings_sub">바 모양·조작 감각·동작과 기타</string>
-    <string name="set_sec_operation">조작</string>
-    <string name="set_sec_looks">모양</string>
+    <string name="settings_sub">바 모양·조작 감각·안전과 관리</string>
+    <string name="set_sec_operation">실행과 신호</string>
+    <string name="set_sec_looks">버튼 크기와 간격</string>
     <string name="set_sec_shape">위치와 형태</string>
     <string name="set_sec_safety">안전</string>
     <string name="set_sec_language">언어</string>
@@ -239,17 +239,17 @@
     <string name="picker_remove">이 칸 비우기</string>
     <string name="main_preview_live">앱을 닫으면 실제 바가 나와요</string>
     <string name="set_cat_looks">바 모양</string>
-    <string name="set_cat_looks_sub">크기·간격·색·흐려짐·방향과 길이</string>
+    <string name="set_cat_looks_sub">크기·간격·색·사용하지 않을 때·위치와 모양</string>
     <string name="set_cat_feel">조작 감각</string>
-    <string name="set_cat_feel_sub">실행 타이밍·진동·터치 범위·미리보기·비·장갑 모드·스와이프 기록</string>
-    <string name="set_cat_other">동작과 기타</string>
-    <string name="set_cat_other_sub">흐려지기까지의 초·운전 중 잠금·언어·업데이트·초기 설정·앱 정보</string>
+    <string name="set_cat_feel_sub">실행과 신호·흐르는 바의 느낌(감도·배율·모이는 움직임·이어 붙이기)·터치 범위</string>
+    <string name="set_cat_other">안전과 관리</string>
+    <string name="set_cat_other_sub">운전 중 잠금·언어·업데이트·문제가 있을 때·앱 정보</string>
     <string name="set_reach">터치 유효 범위</string>
     <string name="set_reach_value">%1$ddp</string>
     <string name="set_reach_note">바의 가장자리에서 바깥으로 이 거리까지 손가락을 버튼 위로 봅니다. 좁을수록 정확하고, 장갑이나 거친 조작이면 넓게(기본 %1$ddp)</string>
     <string name="set_swipe">밀기 감도</string>
     <string name="set_swipe_value">%1$d%%</string>
-    <string name="set_swipe_note">바가 옆으로 흐를 때, 같은 만큼 손가락을 움직였을 때 선택이 얼마나 넘어가는지. 앱이 너무 빨리 바뀌면 낮추세요. 다음 앱까지 손가락을 더 길게 움직이게 됩니다 (기본 %1$d%%). 흐르지 않는 바에서는 항상 손가락 아래의 앱을 고릅니다</string>
+    <string name="set_swipe_note">같은 만큼 손가락을 움직였을 때 선택이 얼마나 넘어가는지. 앱이 너무 빨리 바뀌어 고르기 어려우면 낮추세요 (기본 %1$d%%)</string>
     <string name="setup_redo">초기 설정 다시 하기</string>
     <string name="upd_card_title">새 버전 %1$s이(가) 있습니다</string>
     <string name="upd_card_sub">공식 GitHub 릴리스에서 받아 덮어서 설치합니다. 등록한 앱과 설정은 그대로 남습니다.</string>
@@ -339,6 +339,7 @@
     <string name="trace_to_report">이 기록으로 신고하기</string>
     <!-- v2.2.7（029）画面の明るさ -->
     <string name="toggle_brightness">밝기</string>
+    <string name="toggle_home">홈</string>
     <string name="bright_auto">자동</string>
     <string name="bright_preview">밝기 → %1$s</string>
     <string name="bright_need_permission">밝기(허가 필요)</string>
@@ -348,4 +349,24 @@
     <string name="bright_perm_open">허가 화면 열기</string>
     <string name="bright_perm_later">나중에</string>
     <string name="bright_perm_granted">허가되었습니다. 바의 ‘밝기’까지 스와이프하고 떼면 바뀝니다</string>
+    <!-- 2.2.15：寄せの動き（2.2.13 の実験の 4 候補を正式な設定に） -->
+    <string name="settle_section">가운데로 모이는 움직임</string>
+    <string name="settle_sub">밀었다가 놓은 뒤, 또는 앱을 눌러 가운데로 옮길 때 멈추는 방식</string>
+    <string name="settle_a">기존</string>
+    <string name="settle_b">차분하게</string>
+    <string name="settle_c">부드럽게</string>
+    <string name="settle_d">힘차게</string>
+    <string name="settle_note">기존: 원래의 움직임(손가락의 속도는 이어받지 않음). 차분하게: 튕기지 않고 바로 멈춤. 부드럽게: 천천히 조용히 자리 잡음. 힘차게: 손가락의 기세대로 나아가 조금 지나쳤다가 돌아옴. 차분하게·부드럽게·힘차게는 손을 뗀 순간의 속도를 이어받습니다. 열리는 앱은 항상 손을 뗐을 때 가운데에 있던 앱입니다 (기본: 힘차게)</string>
+    <!-- 2.2.22（051）：設定画面の整理・なぞりの倍率（043 の正式化）・タップ寄せ（038）・ループ表示（040） -->
+    <string name="feel_sec_carousel">흐르는 바의 느낌</string>
+    <string name="feel_carousel_note">앱이 많아 바에 다 들어가지 않고 옆으로 흐를 때 적용됩니다. 흐르지 않는 바에서는 항상 손가락 아래의 앱을 고릅니다</string>
+    <string name="feel_sec_touch">터치 범위</string>
+    <string name="set_gain">스와이프 배율</string>
+    <string name="set_gain_sub">위의 감도에 곱해서 적용됩니다. 클수록 짧은 손가락 움직임으로 멀리 나아가고, 손을 뗀 뒤의 기세도 강해집니다 (×1.0이 이전과 같음)</string>
+    <string name="set_gain_value" formatted="true">×%1$.1f</string>
+    <string name="set_tap_settle">누른 앱을 가운데로 옮기기</string>
+    <string name="set_tap_settle_sub">켜기: 가운데가 아닌 앱을 누르면 먼저 가운데로 옮깁니다 (다시 누르거나 밀었다가 놓을 때 열림). 끄기: 누른 앱을 그 자리에서 바로 엽니다</string>
+    <string name="set_loop">끝에서 반대쪽 끝으로 잇기</string>
+    <string name="set_loop_sub">마지막 앱 다음에 첫 번째 앱이 이어져 보이고, 그대로 밀어서 돌 수 있습니다. 끄면 끝에서 멈춥니다</string>
+    <string name="set_sec_help">문제가 있을 때</string>
 </resources>

@@ -28,6 +28,7 @@ import android.service.quicksettings.TileService
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
+import android.view.VelocityTracker
 import android.view.ViewConfiguration
 import android.view.WindowManager
 import android.widget.Toast
@@ -115,9 +116,21 @@ class DockService : Service() {
     private var downIndex = -1
     /** 押した時、その項目がカルーセルの中心だったか（中心でなければ、押すと中心へ寄せるだけ。v2.2.1）。 */
     private var downWasCenter = true
+    /** 2.2.16（045）：編集中に、真ん中の移動の掴み点に触れて始まった操作（遊びを越えて動かすとバー全体の移動）。 */
+    private var downOnGrip = false
+    /** 2.2.19（048）：掴み点から運んでいる時の背骨側（-1 左、1 右、0 なし）と、掴み点から帯の縁までの距離。 */
+    private var gripSide = 0
+    private var gripReach = 0f
     private var current = -1
     private var launchedInGesture = false
     private var startOffset = 0f
+    /**
+     * 2.2.13（実験 B〜D）：離した瞬間の帯の速さを測る。指ではなく帯のずれ（見えている動き）を VelocityTracker に入れるので、
+     * 初速は感度（036）を掛けた後の、見えていた速さそのまま（感度から初速を作らない）。A では使わない
+     */
+    private var scrollVt: VelocityTracker? = null
+    private var scrollVtDown = 0L
+    private var scrollVtLast = 0L
     private var startAx = 0f
     private var startAy = 0f
     private var resizeSide = 0
@@ -145,8 +158,6 @@ class DockService : Service() {
      */
     private var moveAx0 = 0f
     private var moveAy0 = 0f
-    /** 真ん中の点が画面の左半分にあるか（掴んだ時から数える。v2.2.8）。 */
-    private var moveLeftHalf = false
     /** 保存してある曲げ（壁から離れた時の形）。壁との距離は、押し当てていないこの形の外枠で測る。 */
     private var freeLiftL = 0f
     private var freeLiftR = 0f
@@ -166,6 +177,7 @@ class DockService : Service() {
 
     private val dp get() = resources.displayMetrics.density
     private val touchSlop by lazy { ViewConfiguration.get(this).scaledTouchSlop }
+    private val maxFling by lazy { ViewConfiguration.get(this).scaledMaximumFlingVelocity.toFloat() }
 
     private val prefListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
         when (key) {
@@ -508,6 +520,7 @@ class DockService : Service() {
         v.bandRgb = BandColors.of(prefs.bandColor)
         v.fadeLevelPct = prefs.fadeLevelPct
         v.items = items
+        v.loop = prefs.loopView
         v.setCenterNow(carouselCenter)
         val enteringEdit = editMode && !builtEdit
         builtEdit = editMode
@@ -535,8 +548,19 @@ class DockService : Service() {
             else -> screen.y - DEFAULT_BOTTOM_DP * dp - box.bottom
         }
         snapAnchor(snap, ax0, ay0, screen, pt)
+        // 2.2.18（046）：向きを替えた直後は、壁に触れた端の所にそろえる（覚える位置も合わせる）
+        when (turnAnchor) {
+            TURN_BOTTOM -> pt[1] = turnAt - box.bottom
+            TURN_TOP -> pt[1] = turnAt - box.top
+            TURN_LEFT -> pt[0] = turnAt - box.left
+            TURN_RIGHT -> pt[0] = turnAt - box.right
+        }
         v.ax = clampX(pt[0], screen)
         v.ay = clampY(pt[1], screen)
+        if (turnAnchor != 0) {
+            if (turnAnchor == TURN_BOTTOM || turnAnchor == TURN_TOP) prefs.posCy = v.ay / screen.y else prefs.posCx = v.ax / screen.x
+            turnAnchor = 0
+        }
         v.faded = false
 
         val p = barWindowParams(v)
@@ -552,7 +576,7 @@ class DockService : Service() {
             v.animate().alpha(1f).setStartDelay(0).setDuration(SWAP_FADE_IN_MS).start()
         }
         barParams = p
-        stage = editStage()
+        stage = editStage() || stickHold
         v.invalidate()
 
         if (enteringEdit) startReorderTip(v)
@@ -622,7 +646,18 @@ class DockService : Service() {
         return baseParams(0, 0, screen.x, screen.y, touchable = true)
     }
 
-    private fun barWindowParams(v: BarView) = if (editStage()) stageParams() else normalParams(v)
+    private fun barWindowParams(v: BarView) = if (editStage() || stickHold) stageParams() else normalParams(v)
+
+    /** 2.2.18（046）：向きを替えた時にそろえる縁（TURN_*、0 は無し）と、その画面の座標。次の組み直しで 1 回だけ使う。 */
+    private var turnAnchor = 0
+    private var turnAt = 0f
+
+    /** 2.2.18（046）：離して吸着した後、貼り付けている間だけ画面いっぱいの窓のままにする（編集中でない時）。 */
+    private var stickHold = false
+    private val endStickHold = Runnable {
+        stickHold = false
+        if (mode != Mode.MOVE_BAR && mode != Mode.RESIZE) exitStage()
+    }
 
     private fun sameWindow(a: WindowManager.LayoutParams?, b: WindowManager.LayoutParams) =
         a != null && a.x == b.x && a.y == b.y && a.width == b.width && a.height == b.height && a.flags == b.flags && a.alpha == b.alpha
@@ -852,7 +887,8 @@ class DockService : Service() {
             MotionEvent.ACTION_DOWN -> {
                 resetGesture()
                 // v2.2.5（020）：編集中は窓が画面いっぱい。バーとその周り（帯だけの窓の大きさ）の外に触れたら何もしない
-                if (stage && editMode && !nearBar(b, ev.rawX, ev.rawY)) return
+                // 2.2.19（048）：移動の掴み点は外枠に入れていない（帯の外の背骨側にある）ので、その当たりの中は外にしない
+                if (stage && editMode && !nearBar(b, ev.rawX, ev.rawY) && !b.hitGrip(ev.rawX, ev.rawY)) return
                 // v2.2.7（027）：編集の外は、タッチの有効範囲（設定で見せる帯と同じ形）の外で触れ始めたら何もしない
                 // （v2.2.6 までは帯の外枠の四角の中ならどこでも反応した。曲げた帯の内側の空き・窓の余白など）
                 if (!editMode && !b.inReach(ev.rawX, ev.rawY)) return
@@ -868,6 +904,20 @@ class DockService : Service() {
                 downRawX = ev.rawX
                 downRawY = ev.rawY
                 downTime = SystemClock.uptimeMillis()
+                // 2.2.16（045）：真ん中の移動の掴み点（中心のアイテムの上の小さな丸）。その円の中で触れ始めたら、動かした時は
+                // アイテムではなくバー全体を運ぶ（長押しは要らない）。動かさずに離せば、今まで通りそのアイテムを押した扱い
+                // （選ぶ画面）。円の外は今まで通り（両端・中心の持ち上げの取っ手、アイテム、帯）
+                if (editMode && b.hitGrip(ev.rawX, ev.rawY)) {
+                    downOnGrip = true
+                    b.projectRaw(ev.rawX, ev.rawY, proj)
+                    mode = Mode.PENDING
+                    downIndex = b.itemAtS(proj[0])
+                    downWasCenter = !b.carousel || downIndex == b.centerIndex
+                    b.activeHandle = BarView.HANDLE_MOVE
+                    b.invalidate()
+                    handler.postDelayed(longPress, if (prefs.glove) LONG_PRESS_GLOVE_MS else LONG_PRESS_MS)
+                    return
+                }
                 val side = b.hitHandle(ev.rawX, ev.rawY)
                 if (side != 0) {
                     startResize(b, side, ev.rawX, ev.rawY)
@@ -875,10 +925,18 @@ class DockService : Service() {
                 }
                 b.projectRaw(ev.rawX, ev.rawY, proj)
                 downS = proj[0]
-                swipeK = prefs.swipePct / 100f
+                // 2.2.17（043）：倍率を感度に掛け合わせる。帯の追随も、帯の速さから測る離した時の初速も同じ倍率になる
+                swipeK = prefs.swipePct / 100f * Prefs.GAINS[prefs.swipeGain]
+                b.loop = prefs.loopView
                 mode = Mode.PENDING
                 downIndex = b.itemAtS(proj[0])
-                downWasCenter = !b.carousel || downIndex == b.centerIndex
+                // 2.2.22（051・038）：タップ寄せを切った時は、中心にないアイテムも中心と同じ扱い（押した物をその場で起動）。
+                // 編集中は今まで通り寄せる（選ぶ画面は中心のアイテムから開く）
+                downWasCenter = !b.carousel || downIndex == b.centerIndex || (!editMode && !prefs.tapSettle)
+                // 2.2.13（実験 B〜D）：寄せの途中で触れたら、その場で掴んで止める。前後のアイテムを押した時は止めずに、
+                // 下で寄せ先を替える（いまの速さを引き継ぐ）。A では何もしない（今まで通り寄せを続ける）
+                b.settleMode = prefs.settleMode
+                if (b.carousel && !(downIndex >= 0 && !downWasCenter)) b.catchScroll()
                 val downApp = downIndex >= 0 && b.items[downIndex].kind == BarView.Kind.APP
                 when {
                     // v2.2.1：カルーセルで前後のアイテムを押した → そのアイテムを中心（前面）へ寄せて選ぶ（横・縦とも）
@@ -911,6 +969,7 @@ class DockService : Service() {
             MotionEvent.ACTION_UP -> {
                 handler.removeCallbacks(longPress)
                 onUp(b, ev)
+                b.releaseCatch()
                 resetGesture()
                 scheduleFade()
             }
@@ -925,6 +984,7 @@ class DockService : Service() {
                 scheduleFade()
                 if (m == Mode.MOVE_BAR || m == Mode.RESIZE || m == Mode.DRAG_ITEM) handler.post { rebuild() }
                 else if (m == Mode.SCROLL) b.snap()
+                b.releaseCatch()
             }
         }
     }
@@ -932,6 +992,16 @@ class DockService : Service() {
     private fun onMove(b: BarView, ev: MotionEvent) {
         val dx = ev.rawX - downRawX
         val dy = ev.rawY - downRawY
+        if (mode == Mode.PENDING && downOnGrip && hypot(dx, dy) > touchSlop) {
+            // 2.2.16（045）：掴み点から動かした → バー全体の移動（長押しで掴んだ時と同じ運び方。032 の向きの扱いもそのまま）。
+            // 起点は触れた所のまま（動き出しの遊びの分はバーが指に追いつき、掴み点は指の下に留まる）
+            handler.removeCallbacks(longPress)
+            mode = Mode.MOVE_BAR
+            grabBar(b)
+            b.activeHandle = BarView.HANDLE_MOVE
+            gripSide = b.gripSpineSideX()
+            gripReach = b.gripReach
+        }
         if (mode == Mode.PENDING && hypot(dx, dy) > touchSlop) {
             handler.removeCallbacks(longPress)
             mode = when {
@@ -943,7 +1013,16 @@ class DockService : Service() {
                 else -> Mode.FOLLOW
             }
             when (mode) {
-                Mode.SCROLL -> startOffset = b.offset
+                Mode.SCROLL -> {
+                    // 2.2.13（実験 B〜D）：寄せの途中で掴んでからなぞり始めた時は、動き始めの遊び（touchSlop）の分だけ帯が跳ばないよう、
+                    // いまの指の位置を起点にする（止まっている帯をなぞり始める時は今まで通り）
+                    if (b.isCaught) { b.projectRaw(ev.rawX, ev.rawY, proj); downS = proj[0] }
+                    startOffset = b.offset
+                    scrollVt?.recycle()
+                    scrollVt = VelocityTracker.obtain()
+                    scrollVtDown = ev.eventTime
+                    scrollVtLast = 0L
+                }
                 Mode.DRAG_ITEM -> startDrag(b, downIndex)
                 else -> {}
             }
@@ -965,8 +1044,14 @@ class DockService : Service() {
             }
             Mode.SCROLL -> {
                 // 帯全体を指と一緒にずらす（芯に沿った距離で）。中心に来た項目が選択中
+                // 2.2.13：速さの計測には、1 コマの間にまとめて届いた途中の点も入れる（描くのは最新の点だけ）
+                if (scrollVt != null) for (h in 0 until ev.historySize) {
+                    b.projectRaw(ev.getHistoricalX(h) + ev.rawX - ev.x, ev.getHistoricalY(h) + ev.rawY - ev.y, proj)
+                    trackScroll(b.clampedOffset(startOffset - (swipeS(proj[0]) - downS)), ev.getHistoricalEventTime(h))
+                }
                 b.projectRaw(ev.rawX, ev.rawY, proj)
                 b.setOffsetNow(startOffset - (swipeS(proj[0]) - downS))
+                trackScroll(b.offset, ev.eventTime)
                 b.outside = !editMode && !b.inBandN(proj[1])
                 val c = b.centerIndex
                 if (c != current) setCurrent(b, c, buzz = !editMode)
@@ -1011,10 +1096,12 @@ class DockService : Service() {
             }
             Mode.SCROLL -> {
                 // v2.2.4（015）：離した瞬間の位置で止め（寄せの動きは残さない）、その時に中心にいるアプリを確定する
+                // 2.2.13（実験 B〜D）：確定は同じ。見た目だけ、離した瞬間の帯の実測の速さを初速にしてバネで寄せる
+                val v = releaseVelocity(ev.eventTime)
                 b.setOffsetNow(b.offset)
                 val c = b.centerIndex
                 carouselCenter = c
-                b.snap()
+                if (prefs.settleMode == Prefs.SETTLE_A) b.snap() else b.settleTo(c, v)
                 b.projectRaw(ev.rawX, ev.rawY, proj)
                 if (!editMode) {
                     when {
@@ -1035,6 +1122,12 @@ class DockService : Service() {
                     buzzLight()
                 } else {
                     val before = prefs.snapEdge
+                    // 2.2.18（046）：離した時の見た目（折れの割合・位置）。組み直した後、そこから貼り付けていく
+                    val fromFold = if (b.press and BarView.alongWalls(b.orient) != 0) b.foldAlong else 0f
+                    val fromAx = b.ax
+                    val fromAy = b.ay
+                    val fromOrient = b.orient
+                    val fromSpan = FloatArray(2).also { b.alongSpan(it) }
                     val rotated = settleMove(b, screen)
                     if (rotated) {
                         // 向きを替えた：出せる側も変わるので受け皿を決め直し、新しい所にすっと出す（縦／横のボタンと同じ）
@@ -1045,6 +1138,34 @@ class DockService : Service() {
                         if (editMode) { hidePanel(); panelFadeIn = true }
                     }
                     if (rotated || prefs.snapEdge and before.inv() != 0) buzzLight()
+                    if (!rotated && prefs.snapEdge != 0) {
+                        // 2.2.18（046）：吸着した → 一度に揃えず、触れた所から STICK_HOLD_MS で壁に貼り付けていく。
+                        // 編集中でない時は、貼り付けている間だけ画面いっぱいの窓のままにする（帯だけの窓だと途中の形が切れる）
+                        if (!editMode) {
+                            stickHold = true
+                            handler.removeCallbacks(endStickHold)
+                            handler.postDelayed(endStickHold, STICK_HOLD_MS)
+                        }
+                        b.receptacle = null
+                        handler.post {
+                            rebuild()
+                            if (b.orient != fromOrient && b.vertical && b.press and BarView.alongWalls(b.orient) != 0) {
+                                // 開く側が替わった（032：開いた側を壁に向けたまま反対の壁へ運んで離した）。保存した曲げは開いた側へ
+                                // 曲がるので形は左右の鏡写しになり、同じ折れの割合では帯の上下の長さが変わって端が動く。離した時の
+                                // 帯の上下の長さに届く所まで壁に沿わせ、上の端を離した時の所にそろえる（下の端も同じ所に来る）
+                                val sp = FloatArray(2)
+                                prefs.foldPct = (b.foldForSpan(fromSpan[1] - fromSpan[0]) * 100f).roundToInt()
+                                b.alongSpan(sp)
+                                prefs.posCy = (b.ay + (fromAy + fromSpan[0]) - (b.ay + sp[0])) / screen.y
+                                rebuild()
+                                b.glideFrom(fromAx, b.ay) // 上下は端をそろえた所のまま（すっと寄せるのは壁への横の寄りだけ）
+                            } else {
+                                b.startStick(fromFold)
+                                b.glideFrom(fromAx, fromAy)
+                            }
+                        }
+                        return
+                    }
                 }
                 b.receptacle = null
                 handler.post { rebuild() }
@@ -1130,7 +1251,8 @@ class DockService : Service() {
                 openPicker(item.slot)
             }
             BarView.Kind.APP -> {
-                if (b.carousel) { carouselCenter = index; b.scrollTo(index) }
+                // 2.2.22（038）：タップ寄せを切っていて中心でない物を押した時は、帯を動かさずにその場で起動する
+                if (b.carousel && index == b.centerIndex) { carouselCenter = index; b.scrollTo(index) }
                 val ok = launch(item)
                 logTrace(b, if (ok) TraceLog.TAP else TraceLog.LAUNCH_FAIL, Mode.PENDING, ev.rawX, ev.rawY, labelOf(item.pkg), ev)
             }
@@ -1144,6 +1266,15 @@ class DockService : Service() {
         if (mode != Mode.PENDING) return
         if (!editMode) logTrace(b, TraceLog.GRAB, Mode.PENDING, gLastX, gLastY, "", null)
         mode = Mode.MOVE_BAR
+        grabBar(b)
+    }
+
+    /** バー全体を掴んで運び始める（長押し・2.2.16 の移動の掴み点から）。 */
+    private fun grabBar(b: BarView) {
+        // 2.2.18（046）：貼り付けている途中で掴んだ → 貼り付け終えた形から運ぶ
+        b.endStick()
+        handler.removeCallbacks(endStickHold)
+        stickHold = false
         setCurrent(b, -1, buzz = false)
         hideBubble()
         b.grabbed = true
@@ -1176,7 +1307,6 @@ class DockService : Service() {
                 else -> moveAy0 = screen.y - ins.bottom - box.bottom + want
             }
         }
-        moveLeftHalf = moveAx0 < screenSize().x / 2f
         // v2.2.6（023）：壁に付いていたバーは、真ん中の点がそのまま「壁の先へ押し込んだ深さ」の所にある。
         // 掴んだ所から指の動きをそのまま足すので、壁から引けば折れがほどけ、そのまま離れる（引きはがす重さは無い）
         hidePanel()
@@ -1252,12 +1382,18 @@ class DockService : Service() {
         val screen = screenSize()
         var x = moveAx0 + rawX - downRawX
         var y = moveAy0 + rawY - downRawY
-        // 縦置きは、画面の左半分なら開いた側を右に、右半分なら左に向ける。v2.2.8：替えるのは、掴んでから真ん中の点が
-        // 画面の左右の真ん中を越えた時だけ（大きく曲げた帯は、壁に付いたままでも真ん中の点が反対の半分にあり、
-        // v2.2.7 までは掴んで動かした途端に向きが替わって反対の壁へ飛んでいた）
-        val leftHalf = x < screen.x / 2f
-        if (prefs.vertical && leftHalf != moveLeftHalf) b.orient = if (leftHalf) BarView.ORIENT_VL else BarView.ORIENT_VR
-        moveLeftHalf = leftHalf
+        // 2.2.19（048）：掴み点は帯の外の背骨側にあるので、そのまま運ぶと、背骨側の左右の壁へは指が画面の端に着いても
+        // 帯が掴み点の分（gripReach）手前で止まり、押し当てられない。背骨側の画面の端に指が近づいた時だけ、端までの残りに
+        // 応じて帯を先へ送る（端に着いた時に、掴み点の分と押し切る分 FOLD_FULL_DP まで届く）
+        if (gripSide != 0) {
+            val zone = gripReach + GRIP_EDGE_ZONE_DP * dp
+            val push = gripReach + FOLD_FULL_DP * dp
+            val d = if (gripSide < 0) rawX else screen.x - rawX
+            if (d < zone) x += gripSide * push * (1f - max(0f, d) / zone)
+        }
+        // 2.2.14（032）：動かしている間は、画面の左右の真ん中を越えても開いた側を替えない（掴んだ時の向きのまま）。
+        // 開く側は離した後の組み直し（orientFor：付けた壁、無ければ真ん中の点が左右どちらの半分か）で決まる。
+        // （v2.2.8〜2.2.13 は、動かしている途中で真ん中を越えた時に開いた側を替えていた）
         // 壁との距離は、保存してある曲げの形（押し当てない形）の外枠で測る
         b.press = 0
         b.configure(startLen, freeLiftL, freeLiftR)
@@ -1363,6 +1499,10 @@ class DockService : Service() {
             val left = near and Prefs.SNAP_LEFT != 0
             // v2.2.10（034）：長さと曲げは向きごとに覚える（縦置きの形に戻す。初めてならまっすぐ）
             prefs.turnShape(true, roomDp(screen, toVertical = true))
+            // 2.2.18（046）：壁に触れた端の所から壁に沿って貼り付く。縦にしたバーは、横置きの時の帯の下の縁（画面の
+            // 下半分で離した時。上半分なら上の縁）から画面の内側へ伸ばす（真ん中の点の高さに置くと、端が一度に上へ跳んでいた）
+            turnAnchor = if (cy >= screen.y / 2f) TURN_BOTTOM else TURN_TOP
+            turnAt = if (turnAnchor == TURN_BOTTOM) b.ay + box.bottom else b.ay + box.top
             prefs.snapEdge = if (left) Prefs.SNAP_LEFT else Prefs.SNAP_RIGHT
             prefs.posCx = if (left) 0f else 1f
             prefs.posCy = cy / screen.y
@@ -1374,6 +1514,10 @@ class DockService : Service() {
             val bottom = gB <= alignReach && (near and Prefs.SNAP_BOTTOM) != 0
             // v2.2.10（034）：長さと曲げは向きごとに覚える（横置きの形に戻す。初めてならまっすぐ）
             prefs.turnShape(false, roomDp(screen, toVertical = false))
+            // 2.2.18（046）：壁に触れた端の所から貼り付く。横にしたバーは、縦置きの時の帯の外側の縁（左半分なら左の縁、
+            // 右半分なら右の縁）から画面の内側へ伸ばす
+            turnAnchor = if (cx < screen.x / 2f) TURN_LEFT else TURN_RIGHT
+            turnAt = if (turnAnchor == TURN_LEFT) b.ax + box.left else b.ax + box.right
             prefs.snapEdge = if (bottom) Prefs.SNAP_BOTTOM else 0
             prefs.posCx = cx / screen.x
             prefs.posCy = if (bottom) 1f else 0f
@@ -1507,7 +1651,27 @@ class DockService : Service() {
         if (!reachPreview && !editMode) rebuild()
     }
 
+    /** 2.2.13：帯のずれを 1 点入れる（x にずれを入れた形だけの MotionEvent。VelocityTracker の計算をそのまま使う）。 */
+    private fun trackScroll(offset: Float, t: Long) {
+        val vt = scrollVt ?: return
+        val e = MotionEvent.obtain(scrollVtDown, t, if (scrollVtLast == 0L) MotionEvent.ACTION_DOWN else MotionEvent.ACTION_MOVE, offset, 0f, 0)
+        vt.addMovement(e)
+        e.recycle()
+        scrollVtLast = t
+    }
+
+    /** 2.2.13：離した瞬間の帯の速さ（px/s）。最後に動いてから 40ms 以上止めていたら 0（止めてから離した）。 */
+    private fun releaseVelocity(upTime: Long): Float {
+        val vt = scrollVt ?: return 0f
+        if (scrollVtLast == 0L || upTime - scrollVtLast > RELEASE_STILL_MS) return 0f
+        vt.computeCurrentVelocity(1000, maxFling)
+        return vt.xVelocity.takeIf { it.isFinite() } ?: 0f
+    }
+
     private fun resetGesture() {
+        scrollVt?.recycle()
+        scrollVt = null
+        scrollVtLast = 0L
         handler.removeCallbacks(longPress)
         bar?.let { releaseLayoutLock(it) }
         bar?.apply {
@@ -1524,6 +1688,8 @@ class DockService : Service() {
         current = -1
         downIndex = -1
         downWasCenter = true
+        downOnGrip = false
+        gripSide = 0
         launchedInGesture = false
         hideDragView()
         hideBubble()
@@ -1774,9 +1940,19 @@ class DockService : Service() {
          * 帯の長さ・曲げの大きさに依らず、この距離で沿う割合が 0 → 1 になる。実機で調整する値
          */
         private const val FOLD_FULL_DP = 40
+        /** 2.2.19（048）：掴み点から運ぶ時、背骨側の画面の端から（掴み点の分に足して）この幅の所から帯を先へ送り始める。 */
+        private const val GRIP_EDGE_ZONE_DP = 32
         private const val MAX_PASSTHROUGH_ALPHA = 0.8f
         /** 窓を変えた後、隠したまま待つ時間と、戻す時間・消す時間（ms。v2.2.5・020）。 */
         private const val SWAP_SETTLE_MS = 180L
+        /** 2.2.18（046）：貼り付け（BarView.STICK_MS）を見せる間、窓を画面いっぱいのままにする時間。 */
+        private const val STICK_HOLD_MS = 280L
+        private const val TURN_BOTTOM = 1
+        private const val TURN_TOP = 2
+        private const val TURN_LEFT = 3
+        private const val TURN_RIGHT = 4
+        /** 2.2.13（実験）：最後に動いてからこれ以上止めて離したら、離した時の初速を 0 にする（ms）。 */
+        private const val RELEASE_STILL_MS = 40L
         /** 隠していたバーを戻すまで待つ時間（ms。v2.2.8・025）。隠す画面どうしを行き来する間に出ないように。 */
         private const val UNSUPPRESS_DELAY_MS = 250L
         /** onPause の前にこれだけ（ms）最前面とフォーカスの両方が外れていたら、画面どうしの行き来ではないと見なす（v2.2.12・041）。 */

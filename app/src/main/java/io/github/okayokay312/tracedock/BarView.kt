@@ -8,6 +8,7 @@ import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RadialGradient
+import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.drawable.Drawable
@@ -60,6 +61,12 @@ import kotlin.math.sin
  * v2.2.7（024・D）：
  * - アイコン（＋の空き枠も）が帯の縁で切れないよう、置く大きさを帯の形から決める（fitSize）。両端は丸い端の分だけ内側へ寄せ
  *   （endInset）、曲げて傾いた所・壁で折れた所では、回さないアイコンの角が帯の縁に掛からない大きさまで縮める
+ *
+ * 2.2.18（046）：
+ * - 沿う壁の折れは「触れた所（壁にいちばん近い点）」をその場に留めて広げる（stickAnchor）。触れた点から上下（左右）へ
+ *   順に壁に貼り付いていき、帯の片方の端だけが跳ばない（2.2.17 までは芯の始めの側を留めていたので、折れが増えると
+ *   終わりの側の端が一度に動いた）。壁の線も折れる前の帯のいちばん壁寄りの所のまま
+ * - 離した後に折れの割合が替わる時（吸着）は、一度に替えず STICK_MS で貼り付けていく（startStick）
  *
  * 並べ方は 2 通り。収まるときは帯を等分して指の下を拡大（指を追う方式）。収まらないときはカルーセル。
  */
@@ -179,6 +186,8 @@ class BarView(context: Context) : View(context) {
     private val localBox = RectF()
     private val tmp = FloatArray(2)
     private val tmp2 = FloatArray(2)
+    private val tmp3 = FloatArray(2)
+    private val gripPt = FloatArray(2)
 
     fun configure(bandW: Float, liftL: Float, liftR: Float) {
         if (this.bandW == bandW && this.liftL == liftL && this.liftR == liftR && !dirty) return
@@ -251,17 +260,19 @@ class BarView(context: Context) : View(context) {
         if (!dirty) return
         dirty = false
         val w = if (transAt != 0L && !fromW.isNaN()) fromW + (bandW - fromW) * transE else bandW
-        if (w != bandW) {
-            build(bandW)
+        // 2.2.18（046）：貼り付けている途中は、描く形は途中の折れ、外枠は貼り付け終えた形
+        val fa = if (stickAt != 0L) stickFromV + (foldAlong - stickFromV) * stickE else foldAlong
+        if (w != bandW || fa != foldAlong) {
+            build(bandW, foldAlong)
             finalBox.set(box)
-            build(w)
+            build(w, fa)
         } else {
-            build(bandW)
+            build(bandW, foldAlong)
             finalBox.set(box)
         }
     }
 
-    private fun build(bandW: Float) {
+    private fun build(bandW: Float, fa: Float) {
         val l = max(1f, bandW - pad * 2)
         val lim = l * MAX_LIFT
         base = Track(l, liftL.coerceIn(-lim, lim), liftR.coerceIn(-lim, lim))
@@ -285,7 +296,7 @@ class BarView(context: Context) : View(context) {
         localBox.inset(-h / 2f, -h / 2f)
         orientMatrix.mapRect(bandBoxS, localBox)
         val folded = press != 0 && s1 > s0
-        if (folded) track = fold(s0, s1, h)
+        if (folded) track = fold(s0, s1, h, fa)
         bandS0 = s0
         bandS1 = s1
         layoutEnds()
@@ -304,7 +315,8 @@ class BarView(context: Context) : View(context) {
             bandFillS.set(foldOutline)
             bandFillS.computeBounds(box, true)
         } else box.set(bandBoxS)
-        // 編集中は取っ手も入れる
+        // 編集中は取っ手も入れる。2.2.19（048）：移動の掴み点は入れない（背骨側の壁へ吸着する・押し当てる時に、掴み点ではなく
+        // 帯が壁に付くように。掴み点は画面に収まらない時は帯の背の上に置くので、編集中の画面いっぱいの窓から欠けない）
         if (editing) {
             for (side in HANDLES) {
                 handleLocal(side, tmp)
@@ -322,7 +334,7 @@ class BarView(context: Context) : View(context) {
      * - 沿う壁：壁の線は「帯の長さの foldAlong の割合が越える所」。1 なら壁からいちばん遠い点まで越え、全体がまっすぐ
      * - 角で一緒に付いた壁：沿う壁で折った後の形の端から、深さ（pressDepthX・pressDepthB）の分だけ内側
      */
-    private fun fold(s0: Float, s1: Float, h: Float): Core {
+    private fun fold(s0: Float, s1: Float, h: Float, foldAlong: Float): Core {
         val m = FOLD_SAMPLES
         var p = FloatArray((m + 1) * 2)
         for (k in 0..m) {
@@ -350,6 +362,8 @@ class BarView(context: Context) : View(context) {
                 q = folded(lo)
             }
             p = q
+            // 2.2.18（046）：触れた所をその場に留める（そこから順に壁に貼り付いていく）
+            stickAnchor(p0, p, a)
         }
         val c = press and along.inv() and (Prefs.SNAP_LEFT or Prefs.SNAP_RIGHT or Prefs.SNAP_BOTTOM)
         if (c and (Prefs.SNAP_LEFT or Prefs.SNAP_RIGHT) != 0) {
@@ -368,6 +382,145 @@ class BarView(context: Context) : View(context) {
             q[2 * i + 1] = tmp[1]
         }
         return PolyTrack(q)
+    }
+
+    /**
+     * 2.2.18（046）：折った折れ線 p を平行に動かし、折る前の折れ線 p0 で最初に壁に触れる所を、折った後もその場所に留める。
+     * - 壁の線（帯のいちばん壁寄りの所）は、折る前と同じ所
+     * - 壁に沿う向きは、触れる所（壁にいちばん近い点）の芯の上の位置を合わせる。折れは芯の長さを変えないので、同じ芯の
+     *   長さの所を比べる。壁に近い点が離れて 2 か所以上ある時（左右対称の弧の両端など、同時に触れる）は、その最初と最後の
+     *   真ん中（両側へ半分ずつ貼り付いていく）。まっすぐな帯は真ん中
+     */
+    private fun stickAnchor(p0: FloatArray, p: FloatArray, wall: Int) {
+        val axis = if (wall == Prefs.SNAP_BOTTOM) 1 else 0
+        val along = 1 - axis
+        val outward = if (wall == Prefs.SNAP_LEFT) -1f else 1f
+        val cnt = p0.size / 2
+        var ext0 = -Float.MAX_VALUE
+        for (i in 0 until cnt) ext0 = max(ext0, p0[2 * i + axis] * outward)
+        var i1 = -1
+        var i2 = -1
+        for (i in 0 until cnt) {
+            if (p0[2 * i + axis] * outward < ext0 - TIE_DP * dp) continue
+            if (i1 < 0) i1 = i
+            i2 = i
+        }
+        val lc = (arcAt(p0, i1) + arcAt(p0, i2)) / 2f
+        pointAtArc(p0, lc, gripT)
+        val want = gripT[along]
+        pointAtArc(p, lc, gripT)
+        val dAlong = want - gripT[along]
+        var ext1 = -Float.MAX_VALUE
+        for (i in 0 until p.size / 2) ext1 = max(ext1, p[2 * i + axis] * outward)
+        val dPerp = (ext0 - ext1) * outward
+        for (i in 0 until p.size / 2) { p[2 * i + along] += dAlong; p[2 * i + axis] += dPerp }
+    }
+
+    /** 折れ線 p の始めから点 k までの長さ。 */
+    private fun arcAt(p: FloatArray, k: Int): Float {
+        var l = 0f
+        for (i in 1..k) l += kotlin.math.hypot(p[2 * i] - p[2 * i - 2], p[2 * i + 1] - p[2 * i - 1])
+        return l
+    }
+
+    /** 折れ線 p の始めから長さ l の所の点。 */
+    private fun pointAtArc(p: FloatArray, l: Float, out: FloatArray) {
+        var acc = 0f
+        out[0] = p[0]
+        out[1] = p[1]
+        for (i in 1 until p.size / 2) {
+            val sl = kotlin.math.hypot(p[2 * i] - p[2 * i - 2], p[2 * i + 1] - p[2 * i - 1])
+            if (acc + sl >= l) {
+                val t = if (sl < 1e-4f) 0f else (l - acc) / sl
+                out[0] = p[2 * i - 2] + (p[2 * i] - p[2 * i - 2]) * t
+                out[1] = p[2 * i - 1] + (p[2 * i + 1] - p[2 * i - 1]) * t
+                return
+            }
+            acc += sl
+            out[0] = p[2 * i]
+            out[1] = p[2 * i + 1]
+        }
+    }
+
+    // ---- 貼り付け（2.2.18・046） ----
+
+    /** 貼り付けの始まりの割合・始めた時刻（0 は貼り付けていない）・進み（0〜1、なめらか）。 */
+    private var stickFromV = 0f
+    private var stickAt = 0L
+    private var stickT = 0f
+    private var stickE = 1f
+
+    /**
+     * 今の折れ（沿う壁に沿う割合）を、from から foldAlong へ STICK_MS で移す。離して吸着した時、触れた所から順に壁へ
+     * 貼り付いていく（一度に揃って端が跳ばない）。沿う壁に押し当てていない時・替わらない時は何もしない。
+     */
+    fun startStick(from: Float) {
+        if (press and alongWalls(orient) == 0 || abs(from - foldAlong) < 0.005f) { stickAt = 0L; return }
+        stickFromV = from.coerceIn(0f, 1f)
+        stickAt = SystemClock.uptimeMillis()
+        stickT = 0f
+        stickE = 0f
+        dirty = true
+        invalidate()
+    }
+
+    /** 貼り付けを止めて、貼り付け終えた形にする（途中で掴んだ時）。 */
+    fun endStick() {
+        if (stickAt == 0L) return
+        stickAt = 0L
+        stickE = 1f
+        dirty = true
+        invalidate()
+    }
+
+    /**
+     * 今描いている帯の芯の、壁に沿う向き（縦置きは y、横置きは x）の範囲（画面の向き、真ん中の点から。out[0] が小さい方）。
+     * 2.2.18（046）：離した時に開く側が替わる時（032）、前後で帯の端をそろえるのに使う。
+     */
+    fun alongSpan(out: FloatArray) {
+        ensure()
+        val axis = if (vertical) 1 else 0
+        var lo = Float.MAX_VALUE
+        var hi = -Float.MAX_VALUE
+        val n = 48
+        for (k in 0..n) {
+            track.point(bandS0 + (bandS1 - bandS0) * k / n, tmp)
+            toScreen(tmp[0], tmp[1], tmp2)
+            lo = min(lo, tmp2[axis]); hi = max(hi, tmp2[axis])
+        }
+        out[0] = lo
+        out[1] = hi
+    }
+
+    /**
+     * 2.2.18（046）：沿う壁に押し当てた今の形で、芯の壁に沿う長さが want 以上になる、今より大きい中でいちばん小さい
+     * 折れの割合（1 でも届かなければ 1）。foldAlong をその値にして返す。
+     */
+    fun foldForSpan(want: Float): Float {
+        endStick()
+        val sp = FloatArray(2)
+        alongSpan(sp)
+        if (sp[1] - sp[0] >= want) return foldAlong
+        var lo = foldAlong
+        var hi = 1f
+        foldAlong = hi
+        alongSpan(sp)
+        if (sp[1] - sp[0] < want) return foldAlong
+        repeat(12) {
+            val mid = (lo + hi) / 2f
+            foldAlong = mid
+            alongSpan(sp)
+            if (sp[1] - sp[0] >= want) hi = mid else lo = mid
+        }
+        foldAlong = hi
+        return hi
+    }
+
+    /** 描く位置だけを (x, y) から今の (ax, ay) へすっと移す（吸着で数 px 寄る時）。 */
+    fun glideFrom(x: Float, y: Float) {
+        glideX += x - ax
+        glideY += y - ay
+        invalidate()
     }
 
     /** 折れ線 p の軸 axis（0 = x、1 = y）の幅。 */
@@ -408,10 +561,27 @@ class BarView(context: Context) : View(context) {
         var ext = if (outward > 0f) -Float.MAX_VALUE else Float.MAX_VALUE
         for (i in 0 until p.size / 2) { val v = p[2 * i + axis]; ext = if (outward > 0f) max(ext, v) else min(ext, v) }
         val limit = ext - outward * d
+        // 2.2.18（046）：沿う壁（縦置きの左右・横置きの下）では、壁に沿って進む向きは芯の進む向き（縦置きは上から下、
+        // 横置きは左から右）そのもの。2.2.17 までは開いた側から決めていたので、032（運んでいる間は開く側を替えない）で
+        // 開いた側を壁に向けたまま反対の壁へ運ぶと向きが逆になり、触れた瞬間に端が折り返して大きく跳んでいた。
+        // 角で一緒に付く壁（縦置きの下）は、画面の内側へ向かう向き（左右の壁に押し当てていればその壁から離れる向き）
+        if (wall and alongWalls(orient) != 0) {
+            return when (wall) {
+                Prefs.SNAP_LEFT -> foldAt(p, 0, limit, -1f, 0f, 1f)
+                Prefs.SNAP_RIGHT -> foldAt(p, 0, limit, 1f, 0f, 1f)
+                else -> foldAt(p, 1, limit, 1f, 1f, 0f)
+            }
+        }
+        val inward = when {
+            wall != Prefs.SNAP_BOTTOM -> 0f
+            press and Prefs.SNAP_LEFT != 0 -> 1f
+            press and Prefs.SNAP_RIGHT != 0 -> -1f
+            else -> openSign
+        }
         return when (wall) {
             Prefs.SNAP_LEFT -> foldAt(p, 0, limit, -1f, 0f, openSign)
             Prefs.SNAP_RIGHT -> foldAt(p, 0, limit, 1f, 0f, -openSign)
-            else -> foldAt(p, 1, limit, 1f, openSign, 0f)
+            else -> foldAt(p, 1, limit, 1f, inward, 0f)
         }
     }
 
@@ -546,6 +716,11 @@ class BarView(context: Context) : View(context) {
             HANDLE_RIGHT -> track.length - handleR * 0.4f
             else -> sMid()
         }
+        outside(s, bandH / 2f + handleR * (if (side == HANDLE_MID) 0.75f else 0.55f), out)
+    }
+
+    /** 芯の上の s から、開いた側へ off だけ出た点（手元の座標）。 */
+    private fun outside(s: Float, off: Float, out: FloatArray) {
         track.point(s, out)
         // 開いた側の法線（芯の向きから 90 度。手元の座標の上側を向く方）
         val a = track.angle(s)
@@ -553,7 +728,6 @@ class BarView(context: Context) : View(context) {
         var ny = -cos(a)
         // 折った芯（v2.2.6）は進む向きの左手がそのまま開いた側（壁に沿う所で、手元の上下と向きが合わないため裏返さない）
         if (ny > 0f && track === base) { nx = -nx; ny = -ny }
-        val off = bandH / 2f + handleR * (if (side == HANDLE_MID) 0.75f else 0.55f)
         out[0] += nx * off
         out[1] += ny * off
     }
@@ -563,6 +737,153 @@ class BarView(context: Context) : View(context) {
         ensure()
         handleLocal(side, tmp)
         toScreen(tmp[0], tmp[1], out)
+    }
+
+    /**
+     * 2.2.16（045）：移動の掴み点（編集中だけ）。その外は今まで通り取っ手・アイテム（並べ替え・外す・選ぶ画面）と帯。
+     * 2.2.20（049）：置き場所の規則は 1 つ。帯の真ん中（M）の背骨側（開いた側＝取っ手の丸がある側の反対）の帯の縁に、
+     * 丸の中心を置く（帯に半分埋まる）。吸着・浮遊・縦置き・横置き・カルーセル・等分で替えない
+     * （2.2.19・048 の「離れている時は帯の外、吸着時は帯の背の上」の切り替えはやめた。帯の外の掴み点は編集中の
+     * 受け付ける範囲の外で、触れても反応しなかった）。
+     * 真ん中がアイテムの丸に掛かる時（カルーセルの中心のアイテムなど）は、同じ縁の上で、掛からない所のうち真ん中に
+     * いちばん近い所へずらす。画面の端（壁に吸着して背骨側が壁に付いた時）や外せない端のジェスチャー（下端のホーム・
+     * 上端の通知）で丸が欠ける時だけ、欠けない所まで内側へ寄せる（最大で半径の分＝帯の中に収まる所まで）。
+     * 運んでいる間は置き場所を替えない（指の下から逃げないように）。
+     * 大きさ：見た目の半径 GRIP_R_DP。当たりは中心から GRIP_HIT_DP の円のうち、アイテムの丸（描いた大きさ）の中を除いた所
+     * （見た目の丸の中は常に当たり）。帯の縁から外へは GRIP_HIT_DP まで出る（受け付ける範囲は DockService が掴み点を先に見る）
+     */
+    val gripR get() = GRIP_R_DP * dp
+    private val gripHitR get() = GRIP_HIT_DP * dp
+    /** 掴み点の置き場所（芯の上の位置と、芯から背骨側への距離）。運んでいる間は替えない。 */
+    private var gripS = Float.NaN
+    private var gripOff = 0f
+    private val gripT = FloatArray(2)
+    /** 端のジェスチャーから外している掴み点の当たり（窓の座標）。 */
+    private val gripExcl = Rect()
+    private val gripExclSet = Rect()
+    /** 描く時の窓の座標へのずれ（onDraw で決める）。 */
+    private var drawTx = 0f
+    private var drawTy = 0f
+
+    /** 掴み点の中心（手元の座標）。 */
+    private fun gripLocal(out: FloatArray) {
+        if ((activeHandle != HANDLE_MOVE && !preview) || gripS.isNaN()) pickGrip()
+        // 背骨側は開いた側の反対：outside に負の距離を渡す
+        outside(gripS.coerceIn(0f, track.length), -gripOff, out)
+    }
+
+    private fun pickGrip() {
+        val r = gripR
+        val sm = sMid()
+        val edge = bandH / 2f
+        var sw = Int.MAX_VALUE
+        var sh = Int.MAX_VALUE
+        if (!preview) {
+            val wm = context.getSystemService(android.view.WindowManager::class.java)
+            if (android.os.Build.VERSION.SDK_INT >= 30) {
+                val b = wm.maximumWindowMetrics.bounds
+                sw = b.width(); sh = b.height()
+            } else {
+                val dm = android.util.DisplayMetrics()
+                @Suppress("DEPRECATION") wm.defaultDisplay.getRealMetrics(dm)
+                sw = dm.widthPixels; sh = dm.heightPixels
+            }
+        }
+        // 外せない端のジェスチャー（下端のホーム・上端の通知。setSystemGestureExclusionRects でも外せない）の幅
+        var mL = 0
+        var mT = 0
+        var mR = 0
+        var mB = 0
+        if (!preview && android.os.Build.VERSION.SDK_INT >= 29) {
+            rootWindowInsets?.mandatorySystemGestureInsets?.let { mL = it.left; mT = it.top; mR = it.right; mB = it.bottom }
+        }
+        // 画面の端から丸が欠けず、外せない端のジェスチャーにも掛からない所か（上は通知の帯の分も空ける）
+        fun onScreen(s: Float, off: Float): Boolean {
+            if (sw == Int.MAX_VALUE) return true
+            outside(s, -off, gripT)
+            toScreen(gripT[0], gripT[1], tmp3)
+            val x = ax + tmp3[0]
+            val y = ay + tmp3[1]
+            return x >= mL + r && x <= sw - mR - r && y >= max(mT.toFloat(), 24 * dp) + r && y <= sh - mB - r
+        }
+        // 描いたアイテムの丸に掛からないか（1dp 空ける）
+        fun clear(s: Float, off: Float): Boolean {
+            outside(s, -off, gripT)
+            val gx = gripT[0]
+            val gy = gripT[1]
+            for (i in lastS.indices) {
+                val si = lastS[i]
+                if (si.isNaN() || i == dragIndex) continue
+                track.point(si, tmp3)
+                if (kotlin.math.hypot(gx - tmp3[0], gy - tmp3[1]) < lastSize.getOrElse(i) { 0f } / 2f + r + 1f * dp) return false
+            }
+            return true
+        }
+        // 背骨側の縁（半分埋まる）。画面の端などで欠ける時だけ、欠けない所まで内側へ（半径の分まで）
+        val step = 1f * dp
+        var off = edge
+        while (off > edge - r && !onScreen(sm, off)) off -= step
+        if (off < edge - r) off = edge - r
+        gripOff = off
+        // 縁に沿って、真ん中にいちばん近い掛からない所
+        val lo = bandS0
+        val hi = bandS1
+        var k = 0
+        var found = Float.NaN
+        while (true) {
+            val a = sm - k * step
+            val b = sm + k * step
+            if (a < lo && b > hi) break
+            if (a >= lo && clear(a, off) && onScreen(a, off)) { found = a; break }
+            if (b <= hi && clear(b, off) && onScreen(b, off)) { found = b; break }
+            k++
+        }
+        gripS = if (found.isNaN()) sm else found
+    }
+
+    /** 移動の掴み点の中心（真ん中の点から見た位置、画面の向き）。 */
+    fun gripCenter(out: FloatArray) {
+        ensure()
+        gripLocal(gripPt)
+        toScreen(gripPt[0], gripPt[1], out)
+    }
+
+    /**
+     * 2.2.19（048）：掴み点が、帯から左右どちらの画面の端の側にあるか（-1 左、1 右、0 上下の向き）。
+     * 掴み点から運んで背骨側の左右の壁へ寄せる時、指が画面の端に着いても帯が壁に届き、押し切れるように使う。
+     * 2.2.20（049）：掴み点は常に帯の縁（または縁より内側）なので、帯の縁から掴み点までの距離 gripReach は 0 以下
+     */
+    fun gripSpineSideX(): Int {
+        if (!editing || items.isEmpty() || gripS.isNaN()) return 0
+        val s = gripS.coerceIn(0f, track.length)
+        outside(s, -1f, gripT)
+        toScreen(gripT[0], gripT[1], tmp3)
+        track.point(s, gripT)
+        toScreen(gripT[0], gripT[1], tmp2)
+        val dx = tmp3[0] - tmp2[0]
+        val dy = tmp3[1] - tmp2[1]
+        return if (abs(dx) > abs(dy)) (if (dx < 0f) -1 else 1) else 0
+    }
+    val gripReach get() = max(0f, gripOff - bandH / 2f)
+
+    /** 画面の点が移動の掴み点の当たりの中か（編集中だけ）。掴み点の丸の中、またはその周りでアイテムの丸の外。 */
+    fun hitGrip(rawX: Float, rawY: Float): Boolean {
+        if (!editing || items.isEmpty() || dragIndex >= 0) return false
+        gripCenter(tmp3)
+        val px = rawX - ax
+        val py = rawY - ay
+        val d = kotlin.math.hypot(px - tmp3[0], py - tmp3[1])
+        if (d <= gripR) return true
+        if (d > gripHitR) return false
+        // アイテムの丸（描いた大きさ）の中は、アイテムの方（045 の切り分け：アイテムから動かせば運搬）
+        for (i in lastS.indices) {
+            val si = lastS[i]
+            if (si.isNaN()) continue
+            track.point(si, gripT)
+            toScreen(gripT[0], gripT[1], tmp2)
+            if (kotlin.math.hypot(px - tmp2[0], py - tmp2[1]) < lastSize.getOrElse(i) { 0f } / 2f) return false
+        }
+        return true
     }
 
     /** 芯の両端（手元の座標。真ん中の点が原点）。 */
@@ -595,30 +916,175 @@ class BarView(context: Context) : View(context) {
     private var offsetTarget = Float.NaN
 
     val centerIndex: Int
-        get() = if (items.isEmpty()) -1 else (offset / step).roundToInt().coerceIn(0, items.size - 1)
+        get() = when {
+            items.isEmpty() -> -1
+            looping -> Math.floorMod((offset / step).roundToInt(), items.size)
+            else -> (offset / step).roundToInt().coerceIn(0, items.size - 1)
+        }
 
-    private fun clampOffset(v: Float) = v.coerceIn(0f, max(0f, (items.size - 1) * step))
+    /**
+     * 2.2.22（051・040）：ループ表示。カルーセルの最後のアイテムの先に先頭が（先頭の手前に最後が）続いて見え、そのままなぞって回れる。
+     * 帯のずれ（offset）は端で止めず、1 周（items.size × step）ごとに同じ並びになる。描く時・当たりを調べる時は、各アイテムの
+     * 1 周ずつずらした写しのうち近い物を使う。編集中は使わない（並べ替え・掴み点の切り分けは今まで通り 1 か所ずつ）。
+     */
+    var loop = false
+        set(v) { if (field != v) { field = v; if (!v) offset = clampOffset(offset); invalidate() } }
+    private val looping get() = loop && !editing && carousel && items.size > 1
+    /** 1 周の長さ（芯の上の px）。 */
+    private val lap get() = items.size * step
+
+    private fun clampOffset(v: Float) = if (looping) v else v.coerceIn(0f, max(0f, (items.size - 1) * step))
+
+    /** ループの時、止まった帯のずれを 0〜1 周の間へ戻す（見た目は同じ。寄せの目標も同じだけずらす）。 */
+    private fun wrapOffset() {
+        if (!looping) return
+        val l = lap
+        val k = Math.floor((offset / l).toDouble()).toFloat()
+        if (k == 0f) return
+        offset -= k * l
+        if (!offsetTarget.isNaN()) offsetTarget -= k * l
+    }
+
+    /** 帯のずれを、動かせる範囲に収めた値（setOffsetNow と同じ。2.2.13：離した時の速さの計測に使う）。 */
+    fun clampedOffset(v: Float) = clampOffset(v)
+
+    // ---- 寄せの動き（2.2.13・実験。M-14 離した後の寄せ／M-15 タップの寄せ） ----
+    // A（settleMode 0）は 2.2.12 までと同じ（毎コマ残りの 14/s ずつ寄せる）。B〜D はバネ（質量 1、k と ζ は Prefs.SETTLE_*）。
+    // バネは帯のずれ（offset＝描画の値）だけを動かし、窓の位置には触れない。積分は解析解（コマの間隔は MAX_FRAME_S まで）。
+    // 起動するアプリは離した時に決まっている（015）。見た目の行き過ぎで隣が中心に来て見えないよう、目標の先の側は
+    // SPRING_OVER_KNEE から SPRING_OVER_MAX（step に対する割合）へなめらかに頭打ちにする（バネの状態はそのまま）
+
+    /** 寄せの動き（Prefs.SETTLE_A〜D）。触れた時に DockService が設定から入れる。 */
+    var settleMode = 0
+    /** バネの状態：目標からのずれ（頭打ちにする前）と速さ（px/s）。 */
+    private var springX = 0f
+    private var springV = 0f
+    /** 目標の手前の側（動き出した側）の符号と、両側の頭打ちの膝・上限（px）。 */
+    private var springSide = 1f
+    private var kneeNear = 0f
+    private var limitNear = 0f
+    private var kneeFar = 0f
+    private var limitFar = 0f
+    /** バネを最後に進めた時刻。バネは自分の時計で進める（描き直しが止まっていた間の分を最初のコマで飛ばさない）。 */
+    private var springAt = 0L
+    /** 寄せの途中で指が触れて止めた（離した時に、なぞり・タップが寄せ先を決めていなければ近い方へ寄せる）。 */
+    private var caught = false
+    /** 寄せの途中で触れて止めている所か。 */
+    val isCaught get() = caught
+
+    private val spring get() = settleMode != Prefs.SETTLE_A
 
     fun setOffsetNow(v: Float) {
         offset = clampOffset(v)
         offsetTarget = Float.NaN
+        springV = 0f
+        caught = false
         invalidate()
     }
 
     fun setCenterNow(i: Int) = setOffsetNow(i * step)
 
-    fun scrollTo(i: Int) {
-        offsetTarget = clampOffset(i * step)
-        invalidate()
+    /** i 番目を中心へ寄せる。バネの時は、いま動いている速さを引き継ぐ（止まっていれば初速 0。M-15）。 */
+    fun scrollTo(i: Int) = settleTo(i, if (spring) shownVelocity() else 0f)
+
+    /** i 番目を中心へ寄せる。v は帯のずれの初速（px/s。離した瞬間の実測。M-14）。A では使わない。 */
+    fun settleTo(i: Int, v: Float) {
+        caught = false
+        // ループの時は、i 番目の写しのうち、いまの帯のずれにいちばん近い所へ寄せる（遠回りしない）
+        val t = if (looping) i * step + Math.round((offset - i * step) / lap) * lap else clampOffset(i * step)
+        if (!spring) {
+            offsetTarget = t
+            invalidate()
+            return
+        }
+        startSpring(t, offset - t, v)
     }
 
     fun snap() = scrollTo(centerIndex)
 
+    /** 寄せの途中で触れた時、その場で止める（2.2.13・バネの時だけ。A は今まで通り止めない）。 */
+    fun catchScroll() {
+        if (!spring || offsetTarget.isNaN()) return
+        offsetTarget = Float.NaN
+        springV = 0f
+        caught = true
+    }
+
+    /** 止めたまま、なぞりもタップの寄せも始まらずに指が離れた時：近い方へ寄せる。 */
+    fun releaseCatch() {
+        if (caught && offsetTarget.isNaN()) snap()
+        caught = false
+    }
+
+    private fun startSpring(target: Float, d: Float, v: Float) {
+        offsetTarget = target
+        springAt = SystemClock.uptimeMillis()
+        springX = d
+        springV = v
+        // 手前の側は今のずれまでそのまま（動き出しで跳ばない）、それより外は上限まで。先の側は膝から頭打ち
+        springSide = if (d != 0f) Math.signum(d) else if (v != 0f) -Math.signum(v) else 1f
+        kneeNear = abs(d)
+        limitNear = max(kneeNear + 0.02f * step, SPRING_NEAR_MAX * step)
+        kneeFar = SPRING_OVER_KNEE * step
+        limitFar = SPRING_OVER_MAX * step
+        invalidate()
+    }
+
+    private fun sat(x: Float): Float {
+        val near = x * springSide >= 0f
+        val knee = if (near) kneeNear else kneeFar
+        val lim = if (near) limitNear else limitFar
+        val a = abs(x)
+        if (a <= knee || lim <= knee) return x
+        return Math.signum(x) * (knee + (lim - knee) * kotlin.math.tanh((a - knee) / (lim - knee)))
+    }
+
+    private fun satSlope(x: Float): Float {
+        val near = x * springSide >= 0f
+        val knee = if (near) kneeNear else kneeFar
+        val lim = if (near) limitNear else limitFar
+        val a = abs(x)
+        if (a <= knee || lim <= knee) return 1f
+        val th = kotlin.math.tanh((a - knee) / (lim - knee))
+        return 1f - th * th
+    }
+
+    /** 見えている帯の速さ（px/s）。 */
+    private fun shownVelocity(): Float = if (offsetTarget.isNaN()) 0f else springV * satSlope(springX)
+
+    /** バネを dt 秒進める（解析解。減衰比 1 未満と 1 ちょうど）。 */
+    private fun stepSpring(dt: Float) {
+        val k = Prefs.settleStiffness(settleMode)
+        val z = Prefs.settleDamping(settleMode)
+        val w = kotlin.math.sqrt(k)
+        val x0 = springX
+        val v0 = springV
+        val e = kotlin.math.exp(-z * w * dt)
+        if (z >= 1f) {
+            val c = v0 + w * x0
+            springX = e * (x0 + c * dt)
+            springV = e * (v0 - w * c * dt)
+        } else {
+            val wd = w * kotlin.math.sqrt(1f - z * z)
+            val cs = cos(wd * dt)
+            val sn = sin(wd * dt)
+            val bb = (v0 + z * w * x0) / wd
+            springX = e * (x0 * cs + bb * sn)
+            springV = e * (v0 * cs - (x0 * wd + z * w * bb) * sn)
+        }
+    }
+
     /** i 番目の芯の上の位置。 */
     fun itemS(i: Int): Float {
         ensure()
-        return if (carousel) strip / 2f + i * step - offset else endInset + cellW * (i + 0.5f)
+        return if (carousel) nearS(strip / 2f + i * step - offset, strip / 2f) else endInset + cellW * (i + 0.5f)
     }
+
+    /** ループの時、芯の上の位置 s0 の写し（1 周ずつずらした所）のうち、near にいちばん近い物。ループでなければ s0 のまま。 */
+    private fun nearS(s0: Float, near: Float): Float = if (!looping) s0 else s0 - Math.round((s0 - near) / lap) * lap
+
+    /** i 番目の芯の上の位置（ループの時は s にいちばん近い写し）。 */
+    private fun itemSNear(i: Int, s: Float): Float = if (looping) nearS(strip / 2f + i * step - offset, s) else itemS(i)
 
     /** 画面の点を、真ん中の点から見た手元の座標にして芯へ落とす（out[0] = s, out[1] = n）。 */
     fun projectRaw(rawX: Float, rawY: Float, out: FloatArray) {
@@ -637,12 +1103,12 @@ class BarView(context: Context) : View(context) {
         if (items.isEmpty() || s < reachS0() || s > reachS1()) return -1
         if (glove && current in items.indices) {
             val keep = (if (carousel) step else cellW) * 0.5f + GLOVE_HYSTERESIS_DP * dp
-            if (abs(s - itemS(current)) <= keep) return current
+            if (abs(s - itemSNear(current, s)) <= keep) return current
         }
         var best = -1
         var bestD = Float.MAX_VALUE
         for (i in items.indices) {
-            val d = abs(s - itemS(i))
+            val d = abs(s - itemSNear(i, s))
             if (d < bestD) { bestD = d; best = i }
         }
         if (!carousel) return best
@@ -933,6 +1399,13 @@ class BarView(context: Context) : View(context) {
             animating = true
             dirty = true
         }
+        if (stickAt != 0L) {
+            if (!hidden) stickT += min(dt, MAX_FRAME_S) / (STICK_MS / 1000f)
+            stickE = smooth(stickT.coerceIn(0f, 1f))
+            if (stickT >= 1f) { stickAt = 0L; stickE = 1f }
+            animating = true
+            dirty = true
+        }
         val editTarget = if (editing) 1f else 0f
         if (editT != editTarget && !hidden) {
             editT = if (editTarget > editT) min(editTarget, editT + adv) else editTarget
@@ -953,9 +1426,18 @@ class BarView(context: Context) : View(context) {
                 animating = true
             } else hl[i] = target
         }
-        if (!offsetTarget.isNaN()) {
+        if (!offsetTarget.isNaN() && spring) {
+            // 2.2.13（実験 B〜D）：バネ。止まったら（ずれ 0.25px 未満・速さ 4px/s 未満）目標に置いてコマの計算をやめる
+            stepSpring(((now - springAt).coerceIn(0L, 1000L) / 1000f).coerceAtMost(MAX_FRAME_S))
+            springAt = now
+            if (abs(springX) < 0.25f && abs(springV) < 4f) {
+                offset = offsetTarget; offsetTarget = Float.NaN; springX = 0f; springV = 0f
+                wrapOffset()
+            } else offset = offsetTarget + sat(springX)
+            animating = true
+        } else if (!offsetTarget.isNaN()) {
             offset += (offsetTarget - offset) * min(1f, dt * 14f)
-            if (abs(offsetTarget - offset) < 0.5f) { offset = offsetTarget; offsetTarget = Float.NaN }
+            if (abs(offsetTarget - offset) < 0.5f) { offset = offsetTarget; offsetTarget = Float.NaN; wrapOffset() }
             animating = true
         }
         // 薄く：ゆっくり（約 0.6 秒）。戻す：すぐ（約 0.1 秒）
@@ -992,6 +1474,8 @@ class BarView(context: Context) : View(context) {
         }
         val layer = if (reveal < 1f) canvas.saveLayerAlpha(null, (reveal * 255).toInt()) else -1
         receptacle?.let { if (!preview) drawReceptacle(canvas, it, loc) }
+        drawTx = tx
+        drawTy = ty
         canvas.save()
         canvas.translate(tx, ty)
         if (bumpEdge != 0) {
@@ -1102,7 +1586,24 @@ class BarView(context: Context) : View(context) {
             drawItem(canvas, i, items[i], cx, cy, size, alpha, now)
         }
         val moving = transAt != 0L
-        for (i in items.indices) {
+        if (looping && !moving) {
+            // 2.2.22（040）：ループ表示。見える範囲（place の外は描かない）に入る写しを全部描く（アイテムが少ない時は、
+            // 同じアイテムが両側に見えることがある。回っている輪の見え方のまま）
+            val l = lap
+            for (i in items.indices) {
+                val s0 = strip / 2f + i * step - offset
+                var k = Math.ceil(((-step * 2 - s0) / l).toDouble()).toInt()
+                var drawn = Float.NaN
+                var drawnSize = 0f
+                while (s0 + k * l <= strip + step * 2) {
+                    place(i, s0 + k * l)
+                    if (!lastS[i].isNaN()) { drawn = lastS[i]; drawnSize = lastSize[i] }
+                    k++
+                }
+                lastS[i] = drawn
+                if (!drawn.isNaN()) lastSize[i] = drawnSize
+            }
+        } else for (i in items.indices) {
             val s = itemS(i)
             val from = fromS.getOrElse(i) { Float.NaN }
             if (!moving) { place(i, s); continue }
@@ -1112,6 +1613,37 @@ class BarView(context: Context) : View(context) {
             } else place(i, from + (s - from) * transE, 1f, fromSize.getOrElse(i) { 0f })
         }
         canvas.restore()
+
+        // 2.2.16（045）：移動の掴み点。掴んでいる間は明るく（2.2.19・048：帯の真ん中の背骨側、小さく。2.2.20・049：帯に半分埋まる）
+        if (editing && editT > 0.01f && items.isNotEmpty() && dragIndex < 0) {
+            val e = smooth(editT)
+            val gr = gripR * (0.5f + 0.5f * e)
+            gripCenter(tmp)
+            val on = activeHandle == HANDLE_MOVE
+            fillPaint.color = if (on) Color.argb((215 * e).toInt(), 120, 130, 150) else Color.argb((150 * e).toInt(), 40, 46, 60)
+            canvas.drawCircle(tmp[0], tmp[1], gr, fillPaint)
+            strokePaint.color = Color.argb((210 * e).toInt(), 255, 255, 255)
+            strokePaint.strokeWidth = 1.5f * dp
+            canvas.drawCircle(tmp[0], tmp[1], gr, strokePaint)
+            // 掴む所の印：2 列 × 3 段の点（両端の取っ手の矢印と見分けられるように）
+            fillPaint.color = Color.argb((235 * e).toInt(), 255, 255, 255)
+            for (cx in -1..1 step 2) for (cy in -1..1) canvas.drawCircle(tmp[0] + cx * gr * 0.2f, tmp[1] + cy * gr * 0.34f, max(gr * 0.11f, 0.9f * dp), fillPaint)
+            // 2.2.19（048）：掴み点は壁ぎわに来るので、その当たりだけを端の「戻る」ジェスチャーから外す（外さないと、
+            // 壁ぎわの掴み点に触れた時に戻るの操作になって掴めない）。2.2.20（049）：当たりの円を囲む四角
+            val hr = gripHitR
+            val l = tmp[0] - hr
+            val t = tmp[1] - hr
+            val r = tmp[0] + hr
+            val bt = tmp[1] + hr
+            gripExcl.set((l + drawTx).roundToInt(), (t + drawTy).roundToInt(), (r + drawTx).roundToInt(), (bt + drawTy).roundToInt())
+            if (gripExcl != gripExclSet && android.os.Build.VERSION.SDK_INT >= 29) {
+                gripExclSet.set(gripExcl)
+                systemGestureExclusionRects = listOf(Rect(gripExcl))
+            }
+        } else if (!gripExclSet.isEmpty && android.os.Build.VERSION.SDK_INT >= 29) {
+            gripExclSet.setEmpty()
+            systemGestureExclusionRects = emptyList()
+        }
 
         if (locked) {
             track.point(sMid(), tmp2)
@@ -1274,7 +1806,19 @@ class BarView(context: Context) : View(context) {
         private const val EDIT_SPREAD_OUT_S = 0.12f
         /** 並びの移り・編集の見た目の出かたの長さ（ms。v2.2.7・B・C）。 */
         private const val TRANSITION_MS = 150f
+        /** 2.2.18（046）：離して吸着した時に、触れた所から壁へ貼り付けていく時間。 */
+        private const val STICK_MS = 220f
+        /** 2.2.18（047）：移動の掴み点と帯の縁・真ん中の丸との間（dp）。 */
+        /** 2.2.19（048）：掴み点の見た目の半径と当たりの半径（dp）。 */
+        private const val GRIP_R_DP = 8f
+        private const val GRIP_HIT_DP = 12f
+        /** 2.2.18（046）：壁にいちばん近い点と同じと見なす差（dp）。 */
+        private const val TIE_DP = 1.5f
         private const val MAX_FRAME_S = 1f / 30f
+        /** 2.2.13（実験）：バネの見た目の行き過ぎの頭打ち（step に対する割合）。手前の側の上限・先の側の膝と上限。 */
+        private const val SPRING_NEAR_MAX = 0.48f
+        private const val SPRING_OVER_KNEE = 0.30f
+        private const val SPRING_OVER_MAX = 0.45f
 
         const val ORIENT_H = 0
         const val ORIENT_VL = 1
@@ -1283,6 +1827,8 @@ class BarView(context: Context) : View(context) {
         const val HANDLE_LEFT = -1
         const val HANDLE_RIGHT = 1
         const val HANDLE_MID = 2
+        /** 2.2.16（045）：移動の掴み点（取っ手の並び HANDLES には入れない。activeHandle で掴んでいる間を示すだけ）。 */
+        const val HANDLE_MOVE = 3
         private val HANDLES = intArrayOf(HANDLE_LEFT, HANDLE_MID, HANDLE_RIGHT)
 
         /** 登録数 n をボタンの大きさのまま並べるのに要る帯の幅（自動の長さ）。 */

@@ -15,7 +15,7 @@ body:
     attributes:
       label: TraceDock version / TraceDock の版
       description: Home screen of the app, or Settings → Apps → TraceDock / アプリのホーム画面、または 設定 → アプリ → TraceDock
-      placeholder: "2.2.12"
+      placeholder: "2.2.23"
     validations:
       required: true
   - type: input

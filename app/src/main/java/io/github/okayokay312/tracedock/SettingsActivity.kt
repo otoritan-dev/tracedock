@@ -28,10 +28,11 @@ import android.widget.Toast
  * どの項目もアイコンと見本で分かるようにし、文字の羅列にしない。
  *
  * v2.2.2（012）：階層を 1 段だけ設けた。入口の画面に 3 つの分類を並べ、押すとその分類の画面（同じ Activity、EXTRA_PAGE）。
- * - バーの見た目：大きさ・間隔・枠の色と濃さ・薄くした時の濃さ・向きと長さ
- * - 操作の感覚：起動のタイミング・振動・タッチの有効範囲（010）・大きなプレビュー・雨・手袋モード
- * - 動作とその他：薄くするまでの秒数・運転中ロック・言語・更新の確認（v2.2.3）・初期設定の入口（011）・このアプリについて
- * 値はどれも同じ設定のキーのまま（移し替えは無い）。
+ * 2.2.22（051）：分類は「何を決めるか」で分け、項目名は「何が変わるか」を書く（数値の仕組み・内部の言葉は出さない）。
+ * - バーの見た目（目で見て決める物）：ボタンの大きさと間隔・枠の色・使っていない時（薄くするまでと薄さ）・位置と形
+ * - 操作の感覚（指で触って決める物）：起動と合図／流れる並びの手触り（感度・倍率・寄る動き・タップ寄せ 038・ループ 040）／触れる範囲
+ * - 安全と管理（アプリの扱い）：運転中ロック・言語・更新の確認・困った時（初期設定・なぞりの記録・不具合の報告）・このアプリについて
+ * 値はどれも同じ設定のキーのまま（移し替えは無い。なぞりの倍率も実験版の "exp_gain" のまま）。
  */
 class SettingsActivity : Activity() {
 
@@ -81,9 +82,9 @@ class SettingsActivity : Activity() {
 
         when (page) {
             PAGE_LOOKS -> { looks(); shape() }
-            PAGE_FEEL -> { operation(); traceEntry() }
+            PAGE_FEEL -> { launchFeel(); carouselFeel(); touchRange() }
             PAGE_TRACE -> traceLog()
-            PAGE_OTHER -> { fadeTime(); safety(); language(); update(); setupEntry(); reportEntry(); about() }
+            PAGE_OTHER -> { safety(); language(); update(); help(); about() }
             else -> categories()
         }
         updatePreview()
@@ -112,9 +113,9 @@ class SettingsActivity : Activity() {
         if (intent.getStringExtra(EXTRA_PAGE).let { it == null || it == PAGE_TRACE }) build()
     }
 
-    // ---- 操作 ----
+    // ---- 起動と合図（2.2.22・051：起動のタイミング・振動・大きなプレビュー） ----
 
-    private fun operation() {
+    private fun launchFeel() {
         col.addView(kit.section(getString(R.string.set_sec_operation)))
         val card = kit.card(14f)
         card.addView(kit.text(getString(R.string.set_timing), 15f, Ui.TEXT, bold = true).apply { setPadding(kit.px(4f), 0, 0, kit.px(8f)) })
@@ -158,6 +159,58 @@ class SettingsActivity : Activity() {
             if (i > 0) tryVibrate(i)
         }, LinearLayout.LayoutParams(-1, -2).apply { setMargins(kit.px(4f), 0, kit.px(4f), kit.px(8f)) })
         card.addView(kit.divider())
+        card.addView(kit.row(Glyph.Kind.PREVIEW, Ui.ACCENT, getString(R.string.set_preview), getString(R.string.set_preview_sub),
+            kit.switch(prefs.bigPreview) { prefs.bigPreview = it }))
+        col.addView(card, kit.cardLp())
+    }
+
+    // ---- 流れる並びの手触り（2.2.22・051：感度 036・倍率 043・寄る動き・タップ寄せ 038・ループ 040） ----
+    // どれもアプリが帯に並びきらず、帯が横に流れる並び（カルーセル）の時だけ効く。本物のバーは触れるたびに設定を読むので、
+    // 感度・倍率・寄る動き・タップ寄せは知らせが要らない。ループは描き方が変わるので、切り替えたらバーを組み直す
+
+    private fun carouselFeel() {
+        col.addView(kit.section(getString(R.string.feel_sec_carousel)))
+        val card = kit.card(14f)
+        card.addView(kit.text(getString(R.string.feel_carousel_note), 12.5f, Ui.SUB).apply { setPadding(kit.px(4f), 0, kit.px(4f), kit.px(8f)) })
+        // なぞりの感度（v2.2.9・036）：目盛りは SWIPE_PCT_STEP 刻み
+        val st = Prefs.SWIPE_PCT_STEP
+        card.addView(kit.slider(Glyph.Kind.SWIPE, getString(R.string.set_swipe), Prefs.SWIPE_PCT_MIN / st, Prefs.SWIPE_PCT_MAX / st,
+            prefs.swipePct / st, { getString(R.string.set_swipe_value, it * st) }, null, { prefs.swipePct = it * st }) {})
+        card.addView(kit.text(getString(R.string.set_swipe_note, Prefs.SWIPE_PCT_DEFAULT), 12.5f, Ui.SUB).apply {
+            setPadding(kit.px(4f), 0, kit.px(4f), kit.px(8f))
+        })
+        card.addView(kit.divider())
+        // なぞりの倍率（2.2.17・043 の実験を 2.2.22 で正式に）。感度と掛け算になる
+        card.addView(kit.row(Glyph.Kind.LENGTH, Ui.ACCENT, getString(R.string.set_gain), getString(R.string.set_gain_sub)))
+        card.addView(kit.segmented(
+            Prefs.GAINS.map { null to getString(R.string.set_gain_value, it) },
+            prefs.swipeGain
+        ) { i -> prefs.swipeGain = i }, LinearLayout.LayoutParams(-1, -2).apply { setMargins(kit.px(4f), 0, kit.px(4f), kit.px(8f)) })
+        card.addView(kit.divider())
+        // 中心へ寄る動き（2.2.13 の実験の 4 候補を 2.2.15 で正式な設定に）。性格を名前で選ぶ（数値は出さない）
+        card.addView(kit.row(Glyph.Kind.MAGNET, Ui.ACCENT, getString(R.string.settle_section), getString(R.string.settle_sub)))
+        card.addView(kit.segmented(
+            listOf(null to getString(R.string.settle_a), null to getString(R.string.settle_b),
+                null to getString(R.string.settle_c), null to getString(R.string.settle_d)),
+            prefs.settleMode
+        ) { i -> prefs.settleMode = i }, LinearLayout.LayoutParams(-1, -2).apply { setMargins(kit.px(4f), 0, kit.px(4f), kit.px(8f)) })
+        card.addView(kit.text(getString(R.string.settle_note), 12f, Ui.SUB).apply { setPadding(kit.px(4f), 0, kit.px(4f), kit.px(8f)) })
+        card.addView(kit.divider())
+        // タップ寄せ（038）：既定 ON
+        card.addView(kit.row(Glyph.Kind.HAND, Ui.ACCENT, getString(R.string.set_tap_settle), getString(R.string.set_tap_settle_sub),
+            kit.switch(prefs.tapSettle) { prefs.tapSettle = it }))
+        card.addView(kit.divider())
+        // ループ表示（040）：既定 OFF
+        card.addView(kit.row(Glyph.Kind.RESET, Ui.ACCENT, getString(R.string.set_loop), getString(R.string.set_loop_sub),
+            kit.switch(prefs.loopView) { prefs.loopView = it; refreshDock() }))
+        col.addView(card, kit.cardLp())
+    }
+
+    // ---- 触れる範囲（タッチの有効範囲 010・027、雨・手袋モード） ----
+
+    private fun touchRange() {
+        col.addView(kit.section(getString(R.string.feel_sec_touch)))
+        val card = kit.card(14f)
         // タッチの有効範囲（v2.2.2・010）：帯の縁から外へ何 dp まで、指をボタンの上と見なすか
         // v2.2.7（027）：有効範囲を黄色の帯で見せる。目盛りを動かすと、その場で帯の広がりが変わる。
         // v2.2.8（025）：設定画面では本物のバーを隠すので、帯はいつも目盛りの下の見本の周りに出す
@@ -167,18 +220,6 @@ class SettingsActivity : Activity() {
             setPadding(kit.px(4f), 0, kit.px(4f), kit.px(8f))
         })
         reachSample(card)
-        card.addView(kit.divider())
-        // v2.2.9（036）：なぞりの感度。指の移動量に対して、選ぶアプリがどれだけ進むか（目盛りは SWIPE_PCT_STEP 刻み）。
-        // 本物のバーは触れるたびに設定を読むので、知らせは要らない
-        val st = Prefs.SWIPE_PCT_STEP
-        card.addView(kit.slider(Glyph.Kind.SWIPE, getString(R.string.set_swipe), Prefs.SWIPE_PCT_MIN / st, Prefs.SWIPE_PCT_MAX / st,
-            prefs.swipePct / st, { getString(R.string.set_swipe_value, it * st) }, null, { prefs.swipePct = it * st }) {})
-        card.addView(kit.text(getString(R.string.set_swipe_note, Prefs.SWIPE_PCT_DEFAULT), 12.5f, Ui.SUB).apply {
-            setPadding(kit.px(4f), 0, kit.px(4f), kit.px(8f))
-        })
-        card.addView(kit.divider())
-        card.addView(kit.row(Glyph.Kind.PREVIEW, Ui.ACCENT, getString(R.string.set_preview), getString(R.string.set_preview_sub),
-            kit.switch(prefs.bigPreview) { prefs.bigPreview = it }))
         card.addView(kit.divider())
         card.addView(kit.row(Glyph.Kind.GLOVE, Color.rgb(40, 140, 210), getString(R.string.set_glove), getString(R.string.set_glove_sub),
             kit.switch(prefs.glove) { prefs.glove = it; updateReachSample(); refreshDock() }))
@@ -224,16 +265,7 @@ class SettingsActivity : Activity() {
         v.invalidate()
     }
 
-    // ---- なぞりの記録（v2.2.5・021） ----
-
-    private fun traceEntry() {
-        col.addView(kit.section(getString(R.string.trace_title)))
-        val card = kit.card(8f)
-        card.addView(kit.row(Glyph.Kind.SWIPE, Ui.ACCENT, getString(R.string.trace_title), getString(R.string.trace_sub)) {
-            startActivity(Intent(this, SettingsActivity::class.java).putExtra(EXTRA_PAGE, PAGE_TRACE))
-        })
-        col.addView(card, kit.cardLp())
-    }
+    // ---- なぞりの記録（v2.2.5・021。2.2.22 から入口は「困った時」） ----
 
     /** 直近の記録（新しい順）。失敗の直後に画面写しで共有できるよう、1 件を 1 枚の札にまとめる。 */
     private fun traceLog() {
@@ -568,6 +600,10 @@ class SettingsActivity : Activity() {
             }
             cap.minLines = lines
         }
+        // 2.2.22（051）：薄くするまでの秒数も、ここ（薄さと見本の隣）へ。2.2.21 までは「動作とその他」に分かれていた
+        card.addView(kit.slider(Glyph.Kind.HOURGLASS, getString(R.string.set_fade), 0, Prefs.FADE_MAX_SEC, prefs.fadeSec,
+            { if (it == 0) getString(R.string.set_fade_off) else getString(R.string.set_fade_sec, it) }, null,
+            { prefs.fadeSec = it; restartFade() }) { refreshDock() })
         card.addView(kit.slider(Glyph.Kind.FADE, getString(R.string.set_fade_level), Prefs.FADE_LEVEL_MIN, Prefs.FADE_LEVEL_MAX, prefs.fadeLevelPct,
             { "$it%" },
             { showFaded = true; handler.removeCallbacks(fadeRun); setPreviewFaded(true) },
@@ -580,36 +616,26 @@ class SettingsActivity : Activity() {
         col.addView(card, kit.cardLp())
     }
 
-    /** 薄くするまでの秒数（v2.2.2：「動作とその他」へ。薄くした時の濃さと見本は「バーの見た目」）。 */
-    private fun fadeTime() {
-        col.addView(kit.section(getString(R.string.set_sec_fade)))
-        val card = kit.card(14f)
-        card.addView(kit.slider(Glyph.Kind.HOURGLASS, getString(R.string.set_fade), 0, Prefs.FADE_MAX_SEC, prefs.fadeSec,
-            { if (it == 0) getString(R.string.set_fade_off) else getString(R.string.set_fade_sec, it) }, null,
-            { prefs.fadeSec = it }) { refreshDock() })
-        card.addView(kit.text(getString(R.string.set_fade_note), 12.5f, Ui.SUB).apply { setPadding(kit.px(4f), kit.px(2f), kit.px(4f), kit.px(4f)) })
-        col.addView(card, kit.cardLp())
-    }
-
-    /** 初期設定の入口（v2.2.2・011）。端末を替えた時・許可が外れた時に設定し直す。 */
-    /** 不具合を報告する（v2.2.7・028）。報告文を作るだけで、送るのは利用者がコピー・共有を選んだ時。 */
-    private fun reportEntry() {
-        col.addView(kit.section(getString(R.string.report_title)))
-        val card = kit.card(8f)
-        card.addView(kit.row(Glyph.Kind.SHARE, Ui.ACCENT, getString(R.string.report_title), getString(R.string.report_entry_sub)) {
-            startActivity(Intent(this, ReportActivity::class.java))
-        })
-        col.addView(card, kit.cardLp())
-    }
-
-    private fun setupEntry() {
-        col.addView(kit.section(getString(R.string.setup_title)))
+    /**
+     * 困った時（2.2.22・051）：初期設定のやり直し（v2.2.2・011）・なぞりの記録（v2.2.5・021）・不具合の報告（v2.2.7・028）を 1 枚に。
+     * 報告は報告文を作るだけで、送るのは利用者がコピー・共有を選んだ時。
+     */
+    private fun help() {
+        col.addView(kit.section(getString(R.string.set_sec_help)))
         val card = kit.card(8f)
         val n = Setup.doneCount(this)
         val all = Setup.steps(this).size
         card.addView(kit.row(Glyph.Kind.SHIELD, if (n == all) Ui.OK else Ui.WARN, getString(R.string.setup_redo),
             getString(R.string.main_setup_progress, n, all)) {
             startActivity(Intent(this, SetupActivity::class.java))
+        })
+        card.addView(kit.divider())
+        card.addView(kit.row(Glyph.Kind.SWIPE, Ui.ACCENT, getString(R.string.trace_title), getString(R.string.trace_sub)) {
+            startActivity(Intent(this, SettingsActivity::class.java).putExtra(EXTRA_PAGE, PAGE_TRACE))
+        })
+        card.addView(kit.divider())
+        card.addView(kit.row(Glyph.Kind.SHARE, Ui.ACCENT, getString(R.string.report_title), getString(R.string.report_entry_sub)) {
+            startActivity(Intent(this, ReportActivity::class.java))
         })
         col.addView(card, kit.cardLp())
     }

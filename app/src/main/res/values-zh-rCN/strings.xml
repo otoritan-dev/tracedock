@@ -140,9 +140,9 @@
     <string name="main_footer">TraceDock %1$s · 仅在检查更新时联网</string>
 
     <string name="settings_title">设置</string>
-    <string name="settings_sub">栏的外观、操作手感、运行与其他</string>
-    <string name="set_sec_operation">操作</string>
-    <string name="set_sec_looks">外观</string>
+    <string name="settings_sub">栏的外观、操作手感、安全与管理</string>
+    <string name="set_sec_operation">启动与反馈</string>
+    <string name="set_sec_looks">按钮大小和间距</string>
     <string name="set_sec_shape">位置与形状</string>
     <string name="set_sec_safety">安全</string>
     <string name="set_sec_language">语言</string>
@@ -239,17 +239,17 @@
     <string name="picker_remove">清空此格</string>
     <string name="main_preview_live">离开本应用后会显示真正的栏</string>
     <string name="set_cat_looks">栏的外观</string>
-    <string name="set_cat_looks_sub">大小、间距、颜色、变淡、方向和长度</string>
+    <string name="set_cat_looks_sub">大小、间距、颜色、闲置时、位置和形状</string>
     <string name="set_cat_feel">操作手感</string>
-    <string name="set_cat_feel_sub">启动时机、振动、触摸范围、预览、雨天/手套模式、滑动记录</string>
-    <string name="set_cat_other">运行与其他</string>
-    <string name="set_cat_other_sub">变淡前的秒数、驾驶锁定、语言、更新、初始设置、关于</string>
+    <string name="set_cat_feel_sub">启动与反馈、滚动手感（灵敏度、倍率、归位、循环）、触摸范围</string>
+    <string name="set_cat_other">安全与管理</string>
+    <string name="set_cat_other_sub">驾驶锁定、语言、更新、遇到问题时、关于</string>
     <string name="set_reach">触摸有效范围</string>
     <string name="set_reach_value">%1$ddp</string>
     <string name="set_reach_note">从栏的边缘向外，这个距离内的手指仍算在按钮上。越窄越准确；戴手套或操作较粗时可调宽（默认 %1$ddp）</string>
     <string name="set_swipe">滑动灵敏度</string>
     <string name="set_swipe_value">%1$d%%</string>
-    <string name="set_swipe_note">栏横向滚动时，手指移动同样距离时选择前进多少。如果应用切换太快，请调低；之后需要滑得更远才能到下一个应用（默认 %1$d%%）。栏不滚动时，总是选择手指下方的应用</string>
+    <string name="set_swipe_note">手指移动同样距离时，选择前进多少。如果应用切换太快难以选择，请调低（默认 %1$d%%）</string>
     <string name="setup_redo">重新进行初始设置</string>
     <string name="upd_card_title">有新版本 %1$s</string>
     <string name="upd_card_sub">从官方 GitHub 发布获取并覆盖安装。已登记的应用和设置会保留。</string>
@@ -339,6 +339,7 @@
     <string name="trace_to_report">报告这条记录</string>
     <!-- v2.2.7（029）画面の明るさ -->
     <string name="toggle_brightness">亮度</string>
+    <string name="toggle_home">主屏幕</string>
     <string name="bright_auto">自动</string>
     <string name="bright_preview">亮度 → %1$s</string>
     <string name="bright_need_permission">亮度（需要授权）</string>
@@ -348,4 +349,24 @@
     <string name="bright_perm_open">打开授权画面</string>
     <string name="bright_perm_later">暂不</string>
     <string name="bright_perm_granted">已授权。在栏上滑到“亮度”松开即可切换</string>
+    <!-- 2.2.15：寄せの動き（2.2.13 の実験の 4 候補を正式な設定に） -->
+    <string name="settle_section">移到中心的动作</string>
+    <string name="settle_sub">滑动松手后，或点按应用使其移到中心时的停止方式</string>
+    <string name="settle_a">经典</string>
+    <string name="settle_b">沉稳</string>
+    <string name="settle_c">顺滑</string>
+    <string name="settle_d">灵动</string>
+    <string name="settle_note">经典：原有的归位（不延续手指的速度）。沉稳：不回弹，干脆地停下。顺滑：缓缓地、安静地停稳。灵动：顺着手指的势头前进，稍微越过后再回来。沉稳、顺滑、灵动会延续松手时的速度。打开的应用始终是松手时位于中心的应用（默认为灵动）</string>
+    <!-- 2.2.22（051）：設定画面の整理・なぞりの倍率（043 の正式化）・タップ寄せ（038）・ループ表示（040） -->
+    <string name="feel_sec_carousel">滚动手感</string>
+    <string name="feel_carousel_note">应用太多、栏内放不下而横向滚动时生效。栏不滚动时，总是选择手指下方的应用</string>
+    <string name="feel_sec_touch">触摸范围</string>
+    <string name="set_gain">滑动倍率</string>
+    <string name="set_gain_sub">与上方的灵敏度相乘生效。数值越大，手指移动越短就走得越远，松手后的惯性也越强（×1.0 与以前相同）</string>
+    <string name="set_gain_value" formatted="true">×%1$.1f</string>
+    <string name="set_tap_settle">将点按的应用移到中心</string>
+    <string name="set_tap_settle_sub">开：点按不在中心的应用时，先将其移到中心（再点按一次或滑动后松手时打开）。关：点按的应用就地直接打开</string>
+    <string name="set_loop">首尾相连</string>
+    <string name="set_loop_sub">最后一个应用后面接着显示第一个应用，可以一直滑动循环。关闭时在两端停止</string>
+    <string name="set_sec_help">遇到问题时</string>
 </resources>

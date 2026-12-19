@@ -119,18 +119,20 @@ class PickerActivity : Activity() {
         // 端末のスイッチ（検索中は隠す）
         togglesRow = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(kit.px(18f), kit.px(10f), kit.px(18f), 0)
+            setPadding(kit.px(12f), kit.px(10f), kit.px(12f), 0)
         }
         togglesRow.addView(kit.text(getString(R.string.picker_toggles), 13f, Ui.SUB, bold = true))
+        // v2.2.23（054）：6 個を 1 列に並べる（v2.2.21・050 の「収まらない時は 2 段に折る」はやめた）。
+        // 升・アイコン・名前を小さくして区画の高さを抑える。名前は 1 行で、入らない時は字を小さくする
         val tRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         for (id in Toggles.all(this)) {
-            val cell = cell(Toggles.icon(id), Toggles.label(this, id), 46f).apply {
+            val cell = cell(Toggles.icon(id), Toggles.label(this, id), TOGGLE_ICON_DP, compact = true).apply {
                 setOnClickListener { pick(id, this) }
                 tag = id
             }
             tRow.addView(cell, LinearLayout.LayoutParams(0, -2, 1f))
         }
-        togglesRow.addView(tRow)
+        togglesRow.addView(tRow, LinearLayout.LayoutParams(-1, -2).apply { topMargin = kit.px(4f) })
         root.addView(togglesRow)
 
         countView = kit.text(getString(R.string.picker_loading), 12f, Ui.SUB).apply { setPadding(kit.px(18f), kit.px(8f), kit.px(18f), kit.px(2f)) }
@@ -308,18 +310,20 @@ class PickerActivity : Activity() {
         }
         // スイッチの ✓
         val reg = list.toSet()
-        val tRow = togglesRow.getChildAt(1) as LinearLayout
-        for (k in 0 until tRow.childCount) {
-            val c = tRow.getChildAt(k) as LinearLayout
-            val id = c.tag as String
-            bindCell(c, Toggles.icon(id), Toggles.label(this, id), id in reg)
+        for (r in 1 until togglesRow.childCount) {
+            val tRow = togglesRow.getChildAt(r) as LinearLayout
+            for (k in 0 until tRow.childCount) {
+                val c = tRow.getChildAt(k) as? LinearLayout ?: continue
+                val id = c.tag as String
+                bindCell(c, Toggles.icon(id), Toggles.label(this, id), id in reg)
+            }
         }
     }
 
     /** 並びの × とグリッドの ✓ の丸（v2.2.7・026：同じ大きさ・同じ作り。白い縁の中に色の丸）。 */
-    private fun badge(g: Glyph): ImageView = ImageView(this).apply {
+    private fun badge(g: Glyph, dp: Float = X_DP): ImageView = ImageView(this).apply {
         setImageDrawable(g)
-        background = Ui.rounded(Color.WHITE, X_DP * resources.displayMetrics.density)
+        background = Ui.rounded(Color.WHITE, dp * resources.displayMetrics.density)
         val p = kit.px(2f)
         setPadding(p, p, p, p)
     }
@@ -330,29 +334,42 @@ class PickerActivity : Activity() {
      * 寄って名前の真ん中とずれ、✓ もマスの右端に付いていた）。名前の段は 2 行の高さで固定し、アプリ名と別名は別の行
      * （改行を入れた 1 つの文では省略の「…」が効かず、3 行目が下の段に食い込んでいた）。
      */
-    private fun cell(icon: android.graphics.drawable.Drawable?, name: String, iconDp: Float): LinearLayout =
+    private fun cell(icon: android.graphics.drawable.Drawable?, name: String, iconDp: Float, compact: Boolean = false): LinearLayout =
         LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
-            setPadding(0, kit.px(8f), 0, kit.px(6f))
+            // v2.2.23（054）：端末のスイッチの升（compact）は、余白・✓・名前を詰めて 1 列に 6 個入る大きさにする
+            if (compact) setPadding(kit.px(1f), kit.px(4f), kit.px(1f), kit.px(4f)) else setPadding(0, kit.px(8f), 0, kit.px(6f))
+            val m = kit.px(if (compact) 4f else 5f)
+            val badgeDp = if (compact) CHECK_SMALL_DP else X_DP
             val f = FrameLayout(this@PickerActivity)
-            f.addView(ImageView(this@PickerActivity).apply { setImageDrawable(icon) }, FrameLayout.LayoutParams(kit.px(iconDp), kit.px(iconDp)).apply { setMargins(kit.px(5f), kit.px(5f), kit.px(5f), kit.px(5f)) })
-            f.addView(badge(Glyph(Glyph.Kind.CHECK, Color.WHITE, Ui.OK)).apply { visibility = View.GONE },
-                FrameLayout.LayoutParams(kit.px(X_DP), kit.px(X_DP), Gravity.END or Gravity.TOP))
+            f.addView(ImageView(this@PickerActivity).apply { setImageDrawable(icon) }, FrameLayout.LayoutParams(kit.px(iconDp), kit.px(iconDp)).apply { setMargins(m, m, m, m) })
+            f.addView(badge(Glyph(Glyph.Kind.CHECK, Color.WHITE, Ui.OK), badgeDp).apply { visibility = View.GONE },
+                FrameLayout.LayoutParams(kit.px(badgeDp), kit.px(badgeDp), Gravity.END or Gravity.TOP))
             addView(f, LinearLayout.LayoutParams(-2, -2))
             val names = LinearLayout(this@PickerActivity).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER_HORIZONTAL
-                setPadding(kit.px(4f), kit.px(2f), kit.px(4f), 0)
+                setPadding(kit.px(if (compact) 0f else 4f), kit.px(if (compact) 1f else 2f), kit.px(if (compact) 0f else 4f), 0)
+                tag = compact
             }
-            fun line() = kit.text("", 12f, Ui.TEXT).apply {
+            fun line() = kit.text("", if (compact) 11f else 12f, Ui.TEXT).apply {
                 gravity = Gravity.CENTER
                 ellipsize = TextUtils.TruncateAt.END
             }
             val main = line()
-            names.addView(main, LinearLayout.LayoutParams(-1, -2))
-            names.addView(line().apply { maxLines = 1 }, LinearLayout.LayoutParams(-1, -2))
-            addView(names, LinearLayout.LayoutParams(-1, main.lineHeight * 2 + kit.px(2f)))
+            if (compact) {
+                // 1 行に収まらない名前（「インターネット」など）は 8sp まで字を小さくする
+                main.maxLines = 1
+                main.setAutoSizeTextTypeUniformWithConfiguration(8, 11, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
+                names.addView(main, LinearLayout.LayoutParams(-1, main.lineHeight + kit.px(1f)))
+                names.addView(line().apply { visibility = View.GONE }, LinearLayout.LayoutParams(-1, -2))
+                addView(names, LinearLayout.LayoutParams(-1, -2))
+            } else {
+                names.addView(main, LinearLayout.LayoutParams(-1, -2))
+                names.addView(line().apply { maxLines = 1 }, LinearLayout.LayoutParams(-1, -2))
+                addView(names, LinearLayout.LayoutParams(-1, main.lineHeight * 2 + kit.px(2f)))
+            }
             bindName(this, name)
         }
 
@@ -363,7 +380,7 @@ class PickerActivity : Activity() {
         val sub = names.getChildAt(1) as TextView
         val parts = name.split('\n', limit = 2)
         main.text = parts[0]
-        main.maxLines = if (parts.size > 1) 1 else 2
+        main.maxLines = if (parts.size > 1 || names.tag == true) 1 else 2
         sub.text = parts.getOrElse(1) { "" }
         sub.visibility = if (parts.size > 1) View.VISIBLE else View.GONE
     }
@@ -376,7 +393,8 @@ class PickerActivity : Activity() {
         val names = c.getChildAt(1) as LinearLayout
         (names.getChildAt(0) as TextView).setTextColor(if (on) Ui.OK else Ui.TEXT)
         (names.getChildAt(1) as TextView).setTextColor(if (on) Ui.OK else Ui.SUB)
-        c.background = if (on) Ui.rounded(Ui.OK_SOFT, 16 * resources.displayMetrics.density) else null
+        val r = if ((names.tag as? Boolean) == true) 12f else 16f
+        c.background = if (on) Ui.rounded(Ui.OK_SOFT, r * resources.displayMetrics.density) else null
     }
 
     private fun load() {
@@ -414,6 +432,9 @@ class PickerActivity : Activity() {
         const val EXTRA_SLOT = "slot"
         /** 並びの × の大きさ（dp）。 */
         private const val X_DP = 24f
+        /** v2.2.23（054）：端末のスイッチの升（1 列に 6 個）のアイコンと ✓ の大きさ */
+        private const val TOGGLE_ICON_DP = 30f
+        private const val CHECK_SMALL_DP = 18f
         /** 並びの帯の左右の余白と、上下の余白（× の分を除いた所。v2.2.7・024）。 */
         private const val STRIP_SIDE_DP = 14f
         private const val STRIP_V_DP = 6f

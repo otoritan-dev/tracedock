@@ -140,9 +140,9 @@
     <string name="main_footer">TraceDock %1$s · Solo se conecta para buscar actualizaciones</string>
 
     <string name="settings_title">Ajustes</string>
-    <string name="settings_sub">Aspecto de la barra, sensación al tocar, funcionamiento y más</string>
-    <string name="set_sec_operation">Uso</string>
-    <string name="set_sec_looks">Aspecto</string>
+    <string name="settings_sub">Aspecto de la barra, sensación al tocar, seguridad y app</string>
+    <string name="set_sec_operation">Abrir y avisos</string>
+    <string name="set_sec_looks">Tamaño y espaciado de los botones</string>
     <string name="set_sec_shape">Posición y forma</string>
     <string name="set_sec_safety">Seguridad</string>
     <string name="set_sec_language">Idioma</string>
@@ -239,17 +239,17 @@
     <string name="picker_remove">Vaciar este hueco</string>
     <string name="main_preview_live">La barra real aparece al salir de la app</string>
     <string name="set_cat_looks">Aspecto de la barra</string>
-    <string name="set_cat_looks_sub">Tamaño, espaciado, color, atenuado, orientación y longitud</string>
+    <string name="set_cat_looks_sub">Tamaño, espaciado, color, en reposo, posición y forma</string>
     <string name="set_cat_feel">Sensación al tocar</string>
-    <string name="set_cat_feel_sub">Momento de abrir, vibración, alcance táctil, vista previa, modo lluvia/guantes, registro de deslizamientos</string>
-    <string name="set_cat_other">Funcionamiento y más</string>
-    <string name="set_cat_other_sub">Segundos hasta atenuar, bloqueo al conducir, idioma, actualizaciones, configuración, acerca de</string>
+    <string name="set_cat_feel_sub">Abrir y avisos, sensación al desplazar (sensibilidad, multiplicador, centrado, vuelta completa), alcance táctil</string>
+    <string name="set_cat_other">Seguridad y app</string>
+    <string name="set_cat_other_sub">Bloqueo al conducir, idioma, actualizaciones, si algo falla, acerca de</string>
     <string name="set_reach">Alcance táctil</string>
     <string name="set_reach_value">%1$ddp</string>
     <string name="set_reach_note">Hasta qué distancia fuera de la barra tu dedo sigue contando sobre un botón. Menos es más preciso; amplíalo con guantes o uso brusco (por defecto %1$ddp)</string>
     <string name="set_swipe">Sensibilidad al deslizar</string>
     <string name="set_swipe_value">%1$d%%</string>
-    <string name="set_swipe_note">Cuando la barra se desplaza de lado: cuánto avanza la selección con el mismo movimiento del dedo. Bájala si las apps cambian demasiado rápido; tendrás que deslizar más para llegar a la siguiente (predeterminado %1$d%%). Si la barra no se desplaza, siempre se elige la app bajo el dedo</string>
+    <string name="set_swipe_note">Cuánto avanza la selección con el mismo movimiento del dedo. Bájala si las apps cambian demasiado rápido (predeterminado %1$d%%)</string>
     <string name="setup_redo">Repetir la configuración</string>
     <string name="upd_card_title">Nueva versión %1$s disponible</string>
     <string name="upd_card_sub">Se descarga de la versión oficial en GitHub y se instala encima. Tus apps y ajustes se conservan.</string>
@@ -339,6 +339,7 @@
     <string name="trace_to_report">Informar de este registro</string>
     <!-- v2.2.7（029）画面の明るさ -->
     <string name="toggle_brightness">Brillo</string>
+    <string name="toggle_home">Inicio</string>
     <string name="bright_auto">Auto</string>
     <string name="bright_preview">Brillo → %1$s</string>
     <string name="bright_need_permission">Brillo (requiere permiso)</string>
@@ -348,4 +349,24 @@
     <string name="bright_perm_open">Abrir la pantalla de permiso</string>
     <string name="bright_perm_later">Ahora no</string>
     <string name="bright_perm_granted">Permiso concedido. Desliza hasta «Brillo» en la barra y suelta para cambiar</string>
+    <!-- 2.2.15：寄せの動き（2.2.13 の実験の 4 候補を正式な設定に） -->
+    <string name="settle_section">Movimiento al centrar</string>
+    <string name="settle_sub">Cómo se detiene la barra al soltar tras deslizar, o cuando una app tocada se desliza al centro</string>
+    <string name="settle_a">Clásico</string>
+    <string name="settle_b">Sereno</string>
+    <string name="settle_c">Suave</string>
+    <string name="settle_d">Vivo</string>
+    <string name="settle_note">Clásico: el deslizamiento de siempre; no conserva la velocidad del dedo. Sereno: se detiene enseguida, sin rebote. Suave: se asienta despacio y con calma. Vivo: sigue el impulso del dedo y se pasa un poco antes de volver. Sereno, Suave y Vivo conservan la velocidad del dedo al soltar. La app que se abre es siempre la que estaba en el centro al soltar (predeterminado: Vivo).</string>
+    <!-- 2.2.22（051）：設定画面の整理・なぞりの倍率（043 の正式化）・タップ寄せ（038）・ループ表示（040） -->
+    <string name="feel_sec_carousel">Sensación al desplazar</string>
+    <string name="feel_carousel_note">Se aplica cuando hay demasiadas apps para que quepan y la barra se desplaza de lado. Si la barra no se desplaza, siempre se elige la app bajo el dedo</string>
+    <string name="feel_sec_touch">Alcance táctil</string>
+    <string name="set_gain">Multiplicador del deslizamiento</string>
+    <string name="set_gain_sub">Se multiplica por la sensibilidad de arriba. Con valores mayores llega más lejos con un deslizamiento más corto y conserva más impulso al soltar (×1.0 es el movimiento original)</string>
+    <string name="set_gain_value" formatted="true">×%1$.1f</string>
+    <string name="set_tap_settle">Llevar al centro la app tocada</string>
+    <string name="set_tap_settle_sub">Activado: al tocar una app que no está en el centro, primero se lleva al centro (se abre al tocarla otra vez o al deslizar y soltar). Desactivado: la app tocada se abre donde está</string>
+    <string name="set_loop">Dar la vuelta en los extremos</string>
+    <string name="set_loop_sub">Tras la última app aparece la primera, así puedes seguir deslizando en círculo. Desactivado, la barra se detiene en los extremos</string>
+    <string name="set_sec_help">Si algo falla</string>
 </resources>

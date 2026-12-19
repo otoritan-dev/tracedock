@@ -24,7 +24,7 @@ class Glyph(
         PLAY, STOP, EDIT, GRID, GEAR, VIBRATE, RELEASE, PASS, SIZE, SPACING, OPACITY, MOVE, LENGTH, CURVE,
         GLOVE, CAR, QR, CAMERA, IMAGE, GLOBE, TILE, PREVIEW, TORCH, WIFI, VOLUME, INTERNET, CHECK, PLUS, TRASH,
         LOCK, BATTERY, LAYERS, BELL, POWER, HAND, INFO, SHARE, RESET, CHEVRON, SHIELD, CLOSE, HOURGLASS, SWIPE,
-        ROTATE, PALETTE, FADE, ARCH, MAGNET,
+        ROTATE, PALETTE, FADE, ARCH, MAGNET, HOME,
     }
 
     private val st = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -294,6 +294,11 @@ class Glyph(
                 rr(c, 6f, 8f, 13f, 16f, 2f, fill = true)
                 line(c, 15.5f, 12f, 21f, 12f)
                 poly(c, 18f, 9.5f, 15.5f, 12f, 18f, 14.5f)
+            }
+            Kind.HOME -> { // 家（屋根と壁、戸口）
+                poly(c, 3f, 11.5f, 12f, 3.5f, 21f, 11.5f)
+                poly(c, 5.5f, 9.5f, 5.5f, 20f, 18.5f, 20f, 18.5f, 9.5f)
+                poly(c, 10f, 20f, 10f, 14.5f, 14f, 14.5f, 14f, 20f)
             }
             Kind.HOURGLASS -> {
                 line(c, 6f, 3f, 18f, 3f); line(c, 6f, 21f, 18f, 21f)

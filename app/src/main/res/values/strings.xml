@@ -148,9 +148,9 @@
 
     <!-- Settings -->
     <string name="settings_title">Settings</string>
-    <string name="settings_sub">Bar look, touch feel, behavior &amp; more</string>
-    <string name="set_sec_operation">Operation</string>
-    <string name="set_sec_looks">Look</string>
+    <string name="settings_sub">Bar look, touch feel, safety &amp; app</string>
+    <string name="set_sec_operation">Launch and feedback</string>
+    <string name="set_sec_looks">Button size and spacing</string>
     <string name="set_sec_shape">Position and shape</string>
     <string name="set_sec_safety">Safety</string>
     <string name="set_sec_language">Language</string>
@@ -249,17 +249,17 @@
     <string name="picker_remove">Empty this slot</string>
     <string name="main_preview_live">The real bar appears when you leave the app</string>
     <string name="set_cat_looks">Bar look</string>
-    <string name="set_cat_looks_sub">Size, spacing, color, fading, orientation and length</string>
+    <string name="set_cat_looks_sub">Size, spacing, color, when idle, position and shape</string>
     <string name="set_cat_feel">Touch feel</string>
-    <string name="set_cat_feel_sub">Launch timing, vibration, touch range, preview, rain/glove mode, swipe log</string>
-    <string name="set_cat_other">Behavior &amp; more</string>
-    <string name="set_cat_other_sub">Time until fading, driving lock, language, updates, setup, about</string>
+    <string name="set_cat_feel_sub">Launch and feedback, scrolling feel (sensitivity, multiplier, settling, wrap-around), touch range</string>
+    <string name="set_cat_other">Safety &amp; app</string>
+    <string name="set_cat_other_sub">Driving lock, language, updates, troubleshooting, about</string>
     <string name="set_reach">Touch range</string>
     <string name="set_reach_value">%1$ddp</string>
     <string name="set_reach_note">How far outside the bar your finger still counts as on a button. Smaller is more precise; widen it for gloves or rough handling (default %1$ddp)</string>
     <string name="set_swipe">Swipe sensitivity</string>
     <string name="set_swipe_value">%1$d%%</string>
-    <string name="set_swipe_note">When the bar scrolls sideways: how far the selection moves for the same finger movement. Lower it if the apps change too quickly; you then slide your finger farther to reach the next app (default %1$d%%). When the bar does not scroll, the app under your finger is always chosen</string>
+    <string name="set_swipe_note">How far the selection moves for the same finger movement. Lower it if the apps change too quickly (default %1$d%%)</string>
     <string name="setup_redo">Run setup again</string>
     <string name="upd_card_title">New version %1$s is available</string>
     <string name="upd_card_sub">Get it from the official GitHub release and install it over this one. Your apps and settings stay.</string>
@@ -349,6 +349,7 @@
     <string name="trace_to_report">Report this record</string>
     <!-- v2.2.7（029）画面の明るさ -->
     <string name="toggle_brightness">Brightness</string>
+    <string name="toggle_home">Home</string>
     <string name="bright_auto">Auto</string>
     <string name="bright_preview">Brightness → %1$s</string>
     <string name="bright_need_permission">Brightness (needs permission)</string>
@@ -358,4 +359,24 @@
     <string name="bright_perm_open">Open the permission screen</string>
     <string name="bright_perm_later">Not now</string>
     <string name="bright_perm_granted">Permission granted. Swipe to “Brightness” on the bar and let go to switch</string>
+    <!-- 2.2.15：寄せの動き（2.2.13 の実験の 4 候補を正式な設定に） -->
+    <string name="settle_section">Gliding to the center</string>
+    <string name="settle_sub">How the bar comes to rest after you swipe and let go, or when a tapped app glides to the center</string>
+    <string name="settle_a">Classic</string>
+    <string name="settle_b">Calm</string>
+    <string name="settle_c">Smooth</string>
+    <string name="settle_d">Lively</string>
+    <string name="settle_note">Classic: the original glide; it does not carry your swipe’s speed. Calm: stops promptly without bouncing. Smooth: eases in gently and quietly. Lively: follows your swipe’s momentum and swings slightly past before settling. Calm, Smooth and Lively keep the speed of your swipe when you let go. The app that opens is always the one in the center when you let go (default: Lively).</string>
+    <!-- 2.2.22（051）：設定画面の整理・なぞりの倍率（043 の正式化）・タップ寄せ（038）・ループ表示（040） -->
+    <string name="feel_sec_carousel">Scrolling feel</string>
+    <string name="feel_carousel_note">Applies when there are too many apps to fit and the bar scrolls sideways. When the bar does not scroll, the app under your finger is always chosen</string>
+    <string name="feel_sec_touch">Touch range</string>
+    <string name="set_gain">Swipe multiplier</string>
+    <string name="set_gain_sub">Multiplies the sensitivity above. Higher values travel farther with a shorter swipe and keep more momentum after you let go (×1.0 is the original motion)</string>
+    <string name="set_gain_value" formatted="true">×%1$.1f</string>
+    <string name="set_tap_settle">Bring tapped apps to the center</string>
+    <string name="set_tap_settle_sub">On: tapping an app that is not in the center first brings it to the center (it opens when you tap it again or swipe and let go). Off: the tapped app opens right where it is</string>
+    <string name="set_loop">Wrap around at the ends</string>
+    <string name="set_loop_sub">The first app appears after the last one, so you can keep swiping round. When off, the bar stops at the ends</string>
+    <string name="set_sec_help">Troubleshooting</string>
 </resources>

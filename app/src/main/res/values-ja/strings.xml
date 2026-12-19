@@ -147,9 +147,9 @@
 
     <!-- 設定 -->
     <string name="settings_title">設定</string>
-    <string name="settings_sub">バーの見た目・操作の感覚・動作とその他</string>
-    <string name="set_sec_operation">操作</string>
-    <string name="set_sec_looks">見た目</string>
+    <string name="settings_sub">バーの見た目・操作の感覚・安全と管理</string>
+    <string name="set_sec_operation">起動と合図</string>
+    <string name="set_sec_looks">ボタンの大きさと間隔</string>
     <string name="set_sec_shape">位置と形</string>
     <string name="set_sec_safety">安全</string>
     <string name="set_sec_language">言語</string>
@@ -248,17 +248,17 @@
     <string name="picker_remove">この枠を空にする</string>
     <string name="main_preview_live">本物のバーはアプリを閉じると出ます</string>
     <string name="set_cat_looks">バーの見た目</string>
-    <string name="set_cat_looks_sub">大きさ・間隔・色・薄さ・向きと長さ</string>
+    <string name="set_cat_looks_sub">大きさ・間隔・色・使っていない時・位置と形</string>
     <string name="set_cat_feel">操作の感覚</string>
-    <string name="set_cat_feel_sub">起動のタイミング・振動・タッチの有効範囲・プレビュー・雨・手袋・なぞりの記録</string>
-    <string name="set_cat_other">動作とその他</string>
-    <string name="set_cat_other_sub">薄くなるまでの秒数・運転中ロック・言語・更新・初期設定・このアプリについて</string>
+    <string name="set_cat_feel_sub">起動と合図・流れる並びの手触り（感度・倍率・寄り方・つなげる）・触れる範囲</string>
+    <string name="set_cat_other">安全と管理</string>
+    <string name="set_cat_other_sub">運転中ロック・言語・更新・困った時・このアプリについて</string>
     <string name="set_reach">タッチの有効範囲</string>
     <string name="set_reach_value">%1$ddp</string>
     <string name="set_reach_note">バーの縁から外へ、この距離まで指をボタンの上と見なします。狭いほど正確、手袋や荒い操作なら広く（既定 %1$ddp）</string>
     <string name="set_swipe">なぞりの感度</string>
     <string name="set_swipe_value">%1$d%%</string>
-    <string name="set_swipe_note">帯が横に流れる表示のとき、同じだけ指を動かして選ぶアプリがどれだけ進むか。アプリが次々替わって選びにくい時は小さくします（同じアプリまで指を長く動かします。既定 %1$d%%）。流れない並びでは、いつも指の下のアプリを選びます</string>
+    <string name="set_swipe_note">同じだけ指を動かした時に、選ぶアプリがどれだけ進むか。アプリが次々替わって選びにくい時は小さくします（既定 %1$d%%）</string>
     <string name="setup_redo">初期設定をやり直す</string>
     <string name="upd_card_title">新しい版 %1$s があります</string>
     <string name="upd_card_sub">公式の GitHub リリースから入手して、上書きで入れます。登録したアプリと設定はそのまま残ります。</string>
@@ -348,6 +348,7 @@
     <string name="trace_to_report">この記録を報告する</string>
     <!-- v2.2.7（029）画面の明るさ -->
     <string name="toggle_brightness">明るさ</string>
+    <string name="toggle_home">ホーム</string>
     <string name="bright_auto">自動</string>
     <string name="bright_preview">明るさ → %1$s</string>
     <string name="bright_need_permission">明るさ（許可が要る）</string>
@@ -357,4 +358,24 @@
     <string name="bright_perm_open">許可の画面を開く</string>
     <string name="bright_perm_later">今はしない</string>
     <string name="bright_perm_granted">許可されました。バーの「明るさ」をなぞって離すと切り替わります</string>
+    <!-- 2.2.15：寄せの動き（2.2.13 の実験の 4 候補を正式な設定に） -->
+    <string name="settle_section">中心へ寄る動き</string>
+    <string name="settle_sub">なぞって離した後や、アプリを押して中心へ寄せる時の止まり方</string>
+    <string name="settle_a">従来の動き</string>
+    <string name="settle_b">落ち着いた</string>
+    <string name="settle_c">なめらか</string>
+    <string name="settle_d">いきおい</string>
+    <string name="settle_note">従来の動き：以前からの寄せ（指の勢いは引き継ぎません）。落ち着いた：跳ねずに、すっと止まる。なめらか：ゆるやかに、静かに収まる。いきおい：指の勢いのまま進み、少し行き過ぎてから戻る。落ち着いた・なめらか・いきおいは、離した瞬間の指の勢いを引き継ぎます。開くアプリは、どれも離した時に中心にあったアプリです（既定はいきおい）</string>
+    <!-- 2.2.22（051）：設定画面の整理・なぞりの倍率（043 の正式化）・タップ寄せ（038）・ループ表示（040） -->
+    <string name="feel_sec_carousel">流れる並びの手触り</string>
+    <string name="feel_carousel_note">アプリが多くてバーに並びきらず、帯が横に流れる時に効きます。流れない並びでは、いつも指の下のアプリを選びます</string>
+    <string name="feel_sec_touch">触れる範囲</string>
+    <string name="set_gain">なぞりの倍率</string>
+    <string name="set_gain_sub">上の感度と掛け算で効きます。大きいほど短い指の動きで遠くまで進み、離した後の勢いも強くなります（×1.0 が以前と同じ）</string>
+    <string name="set_gain_value" formatted="true">×%1$.1f</string>
+    <string name="set_tap_settle">押したアプリを中心へ寄せる</string>
+    <string name="set_tap_settle_sub">オン：中心にないアプリを押すと、まず中心へ寄せます（開くのは、もう一度押すか、なぞって離した時）。オフ：押したアプリをその場で開きます</string>
+    <string name="set_loop">端から反対の端へつなげる</string>
+    <string name="set_loop_sub">最後のアプリの先に最初のアプリが続いて見え、そのままなぞって回れます。オフでは端で止まります</string>
+    <string name="set_sec_help">困った時</string>
 </resources>
