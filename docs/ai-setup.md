@@ -6,6 +6,7 @@ This document is meant to be **given to an AI assistant so it can walk you throu
 How to use it: paste this file (or its URL) into any AI assistant and ask, for example, "I want to install TraceDock" or "How do I stick the bar to the edge of the screen?".
 People can also read it directly. Example screens are in [Screenshots](#screenshots).
 If a problem isn't solved, your AI assistant can write a report for the developer ([Getting it to the developer](#report)).
+A single-file version of this guide, usable without a GitHub account, is also available: [tracedock-ai-guide.md](download/tracedock-ai-guide.md) (save it and give it to an AI, or send it by DM).
 
 Contents:
 

@@ -62,6 +62,8 @@ Everything else lives in Quick Settings tiles or the Settings screen.
 
 > **Step-by-step help:** give [docs/ai-setup.md](docs/ai-setup.md) to an AI assistant and it will walk you through installing on your phone (model and Android version first, each permission with its reason). It also has [screenshots of the permission screens](docs/ai-setup.md#screenshots). Beyond installing, it covers everyday use — every setting and what it changes, and troubleshooting — so the AI can answer your questions later too.
 
+> **File for your AI (one file, no GitHub account needed):** [English](docs/download/tracedock-ai-guide.md?raw=true) · [日本語](docs/download/tracedock-ai-guide.ja.md?raw=true) — save it and give it to an AI assistant, or send it by DM as it is.
+
 - Requires Android 8.0 or later.
 - Download the APK from this repository's **Releases** page and open it on your phone. Android will ask you to allow installs from that browser or file app.
 - Each release lists the SHA-256 of the APK so you can check the file.

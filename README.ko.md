@@ -62,6 +62,8 @@ Android 화면에 떠 있는 앱 전환 바. 바를 손가락으로 밀다가 �
 
 > **단계별 안내:** [docs/ai-setup.md](docs/ai-setup.md)(영어, [日本語](docs/ai-setup.ja.md))를 AI 어시스턴트에게 주면 기기에 맞춰 설치를 안내해 줍니다(먼저 기종과 Android 버전을 묻고, 권한은 이유와 함께 안내합니다). [권한 화면 등의 스크린샷](docs/ai-setup.md#screenshots)도 있습니다. 모든 설정의 의미와 문제 해결 등 사용법도 담고 있어, 나중에 궁금한 점도 AI에게 물어볼 수 있습니다.
 
+> **AI에게 읽힐 파일(파일 1개, GitHub 계정 불필요):** [English](docs/download/tracedock-ai-guide.md?raw=true) · [日本語](docs/download/tracedock-ai-guide.ja.md?raw=true) — 저장해서 AI 어시스턴트에게 주거나 DM으로 그대로 보낼 수 있습니다.
+
 - Android 8.0 이상
 - 이 저장소의 **Releases**에서 APK를 받아 기기에서 엽니다. 브라우저나 파일 앱의 설치 허용을 요청받습니다
 - 각 릴리스에 APK의 SHA-256을 적어 두었습니다. 파일 확인에 쓰세요

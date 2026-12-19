@@ -62,6 +62,8 @@ Android の画面に浮かぶ、アプリ切り替えのバー。バーを指で
 
 > **手順の案内：** [docs/ai-setup.ja.md](docs/ai-setup.ja.md) を AI アシスタントに渡すと、あなたの端末に合わせて入れ方を案内してもらえます（先に機種と Android の版を聞き、許可は理由とセットで案内します）。[許可の画面などの図解](docs/ai-setup.ja.md#screenshots)もあります。設定の全項目の意味や困った時の切り分けなど、使い方も載せているので、あとで分からないことがあっても AI に聞けます。
 
+> **AI に読ませる用のファイル（1 ファイル・GitHub のアカウント不要）**：[日本語](docs/download/tracedock-ai-guide.ja.md?raw=true) · [English](docs/download/tracedock-ai-guide.md?raw=true) — 保存して AI に渡すか、DM でそのまま送れます。
+
 - Android 8.0 以降
 - このリポジトリの **Releases** から APK を落とし、端末で開きます。ブラウザやファイルアプリからのインストールを許可するよう求められます
 - 各リリースに APK の SHA-256 を載せています。ファイルの確認に使えます

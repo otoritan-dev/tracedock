@@ -62,6 +62,8 @@
 
 > **分步指南：** 把 [docs/ai-setup.md](docs/ai-setup.md)（英文；[日本語](docs/ai-setup.ja.md)）交给 AI 助手，它会按你的手机一步步引导安装（先确认机型和 Android 版本，每项权限都附上理由）。另有[权限画面等截图](docs/ai-setup.md#screenshots)。文档也涵盖日常使用（每项设置的含义、故障排查），之后遇到问题也可以问 AI。
 
+> **给 AI 读的文件（单个文件，无需 GitHub 账号）：** [English](docs/download/tracedock-ai-guide.md?raw=true) · [日本語](docs/download/tracedock-ai-guide.ja.md?raw=true) — 保存后交给 AI 助手，或直接通过私信发送。
+
 - 需要 Android 8.0 或更高版本
 - 从本仓库的 **Releases** 下载 APK，在手机上打开。系统会要求允许从该浏览器或文件应用安装
 - 每个版本都附有 APK 的 SHA-256，可用于核对文件

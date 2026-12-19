@@ -62,6 +62,8 @@ Todo lo demás está en los mosaicos de Ajustes rápidos o en Ajustes.
 
 > **Guía paso a paso:** entrega [docs/ai-setup.md](docs/ai-setup.md) (en inglés; [日本語](docs/ai-setup.ja.md)) a un asistente de IA y te guiará en la instalación según tu teléfono (primero pregunta el modelo y la versión de Android, y explica el motivo de cada permiso). También hay [capturas de las pantallas de permisos](docs/ai-setup.md#screenshots). También cubre el uso diario (qué cambia cada ajuste y solución de problemas), así que la IA podrá responder tus dudas más adelante.
 
+> **Archivo para tu IA (un solo archivo, sin cuenta de GitHub):** [English](docs/download/tracedock-ai-guide.md?raw=true) · [日本語](docs/download/tracedock-ai-guide.ja.md?raw=true) — guárdalo y dáselo a un asistente de IA, o envíalo tal cual por mensaje directo.
+
 - Requiere Android 8.0 o posterior.
 - Descarga el APK de la página **Releases** de este repositorio y ábrelo en el teléfono. Android pedirá permitir instalaciones desde ese navegador o app de archivos.
 - Cada versión indica el SHA-256 del APK para comprobar el archivo.
