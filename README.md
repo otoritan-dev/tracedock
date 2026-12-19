@@ -60,6 +60,8 @@ Everything else lives in Quick Settings tiles or the Settings screen.
 
 ## Install
 
+> **Step-by-step help:** give [docs/ai-setup.md](docs/ai-setup.md) to an AI assistant and it will walk you through installing on your phone (model and Android version first, each permission with its reason). It also has [screenshots of the permission screens](docs/ai-setup.md#screenshots).
+
 - Requires Android 8.0 or later.
 - Download the APK from this repository's **Releases** page and open it on your phone. Android will ask you to allow installs from that browser or file app.
 - Each release lists the SHA-256 of the APK so you can check the file.
@@ -80,6 +82,8 @@ Everything else lives in Quick Settings tiles or the Settings screen.
 - You can always update by hand instead: download the new APK from Releases and install it over the old one (do not uninstall first — that removes your apps and settings).
 
 ## Setup
+
+> Screenshots of the screens below, and what to do when the bar stops: [docs/ai-setup.md](docs/ai-setup.md#screenshots).
 
 When you first open the app, a setup wizard guides you through:
 

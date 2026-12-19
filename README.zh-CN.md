@@ -60,6 +60,8 @@
 
 ## 安装
 
+> **分步指南：** 把 [docs/ai-setup.md](docs/ai-setup.md)（英文；[日本語](docs/ai-setup.ja.md)）交给 AI 助手，它会按你的手机一步步引导安装（先确认机型和 Android 版本，每项权限都附上理由）。另有[权限画面等截图](docs/ai-setup.md#screenshots)。
+
 - 需要 Android 8.0 或更高版本
 - 从本仓库的 **Releases** 下载 APK，在手机上打开。系统会要求允许从该浏览器或文件应用安装
 - 每个版本都附有 APK 的 SHA-256，可用于核对文件
@@ -80,6 +82,8 @@
 - 也可以手动更新：从 Releases 下载新 APK，不要先卸载，直接覆盖安装（卸载会删除已登记的应用和设置）
 
 ## 初始设置
+
+> 以下各画面的截图，以及横条停止时的处理：[docs/ai-setup.md](docs/ai-setup.md#screenshots)（英文）
 
 首次打开时，向导会依次引导：
 
