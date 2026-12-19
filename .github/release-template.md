@@ -12,7 +12,7 @@ TraceDock is a floating app-switcher bar for Android. Slide along the bar and le
 - Scrolling feel for the carousel: how the bar glides to the center (Classic, Calm, Smooth or Lively), a swipe multiplier, bringing a tapped app to the center, and wrap-around at the ends.
 - Settings in three groups: Bar look, Touch feel, and Safety & app.
 - Quick Settings tiles (start / stop, rain / glove mode), rain / glove mode, and an optional lock while driving.
-- Share your layout with a QR code. Report a problem as text that you copy or share yourself.
+- Share your layout with a QR code. Report a problem as text that you copy or share yourself, or open as an issue on GitHub.
 - A setup wizard that asks for one setting per screen. English, Japanese, Simplified Chinese, Korean and Spanish.
 - Update check: when a newer release is published here, the home screen shows a notice and you can install it over the current version.
 
@@ -98,7 +98,7 @@ TraceDock は Android の画面に浮かぶアプリ切り替えのバーです�
 - 流れる並びの手触りを選べます：中心へ寄る動き（従来の動き・落ち着いた・なめらか・いきおい）、なぞりの倍率、押したアプリを中心へ寄せる、端から反対の端へつなげる
 - 設定は 3 つに分類：バーの見た目・操作の感覚・安全と管理
 - クイック設定のタイル（開始・停止、雨・手袋モード）、雨・手袋モード、運転中のロック（使う時だけ）
-- QR コードで並びを受け渡し。不具合の報告は文を作るだけで、送るのは自分でコピー・共有した時だけ
+- QR コードで並びを受け渡し。不具合の報告は文を作るだけで、送るのは自分でコピー・共有した時か、GitHub で起票した時だけ
 - 1 画面に 1 つずつの初期設定。英語・日本語・中国語（簡体）・韓国語・スペイン語
 - 更新の確認：ここで新しい版が出ると、ホームの画面に知らせが出て、上書きで入れられます
 
