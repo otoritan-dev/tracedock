@@ -2,6 +2,7 @@ package io.github.okayokay312.tracedock
 
 import android.content.Context
 import android.content.SharedPreferences
+import kotlin.math.max
 
 /** 枠の並びと設定。値は dp・% など画面に出す単位のまま持つ。 */
 class Prefs(context: Context) {
@@ -258,20 +259,34 @@ class Prefs(context: Context) {
      * - 新しい向きの控えがあれば、その形に戻す（前にその向きで作った形）
      * - 無ければまっすぐ（曲げ 0）。長さは、新しい向きの壁（roomDp）から SHAPE_ROOM_MARGIN_DP を引いた長さに入らない時だけ縮める
      * 縦置きの左右の入れ替え（開いた側が反対になるだけ）は向きが替わらないので、ここを通らない（形は鏡写しのまま）。
+     * 2.2.28（060）：控えを戻す時は、曲げを新しい向きの壁に見合う所までにとどめる（shapeFor）。
      */
     fun turnShape(toVertical: Boolean, roomDp: Int) {
         if (toVertical == vertical) return
-        val e = sp.edit()
-        e.putString(shapeKey(vertical), "$lengthDp,$liftLDp,$liftRDp")
+        val s = shapeFor(toVertical, roomDp)
+        sp.edit()
+            .putString(shapeKey(vertical), "$lengthDp,$liftLDp,$liftRDp")
+            .putInt("length", s[0]).putInt("lift_l", s[1]).putInt("lift_r", s[2])
+            .putBoolean("vertical", toVertical).apply()
+    }
+
+    /**
+     * 向き toVertical に替えた時の形（長さ・左の曲げ・右の曲げ、dp）。turnShape と同じ決め方で、保存はしない。
+     * 2.2.26（057）：動かしている間に、離せば向きが替わる所まで寄せた時の見せ方（DockService.moveBar）にも使う。
+     * 2.2.28（060）：控えを戻す時は、曲げ（dp）を新しい向きの壁の長さ（roomDp）の TURN_LIFT_ROOM_PCT までにとどめる。
+     * 2.2.9 までは向きを替えると曲げを dp のまま反対の向きへ写していて、縦の長い壁で作った弧が横に写り、2.2.10 で始めた
+     * 控えがそれを横の形としてしまっていた（横の帯は自動の長さが画面の幅の半分までで縦より短く、同じ dp の曲げでも強く
+     * 曲がる。下の壁に付けると両端が沿って、真ん中だけが大きく盛り上がっていた）。長さと、この範囲の曲げはそのまま戻す。
+     */
+    fun shapeFor(toVertical: Boolean, roomDp: Int): IntArray {
+        if (toVertical == vertical) return intArrayOf(lengthDp, liftLDp, liftRDp)
         val saved = sp.getString(shapeKey(toVertical), null)?.split(',')?.mapNotNull { it.toIntOrNull() }
         if (saved != null && saved.size == 3) {
-            e.putInt("length", saved[0]).putInt("lift_l", saved[1]).putInt("lift_r", saved[2])
-        } else {
-            val fit = roomDp - SHAPE_ROOM_MARGIN_DP
-            if (lengthDp > fit && fit > 0) e.putInt("length", fit)
-            e.putInt("lift_l", 0).putInt("lift_r", 0)
+            val cap = max(0, roomDp * TURN_LIFT_ROOM_PCT / 100)
+            return intArrayOf(saved[0], saved[1].coerceIn(-cap, cap), saved[2].coerceIn(-cap, cap))
         }
-        e.putBoolean("vertical", toVertical).apply()
+        val fit = roomDp - SHAPE_ROOM_MARGIN_DP
+        return intArrayOf(if (lengthDp > fit && fit > 0) fit else lengthDp, 0, 0)
     }
 
     /** 向きごとの形の控えを消す（設定の読み込みで、形をまるごと入れ替えた時）。 */
@@ -280,6 +295,64 @@ class Prefs(context: Context) {
     }
 
     private fun shapeKey(v: Boolean) = if (v) "shape_v" else "shape_h"
+
+    // ---- 配置プリセット（2.2.31・064） ----
+    //
+    // 1 枠＝配置（付ける壁・向き・位置・長さ）＋形（曲げ・壁に沿う割合・角の深さ）。設定画面の「位置と形」で 3 枠を持つ。
+    // 呼び出すと、その時の値をそのまま書き戻す（バーの上で離した時と同じ値の組）。向きが替わる時は、今の形を今の向きの
+    // 控え（shape_v・shape_h）にしまってから替える（turnShape と同じ。向きごとに覚えた形を崩さない）。
+    // QR の設定の受け渡しには入れない。065 の「設定をはじめに戻す」でも消さない（利用者が登録した物のため）。
+
+    /** 枠 i（0 始まり）が登録済みか。 */
+    fun hasPreset(i: Int) = sp.getString(presetKey(i), null)?.let { parsePreset(it) } != null
+
+    /** 枠 i の向き（登録済みの時だけ。true は縦置き）と付いている壁。表示の添え書きに使う。 */
+    fun presetInfo(i: Int): Pair<Boolean, Int>? =
+        sp.getString(presetKey(i), null)?.let { parsePreset(it) }?.let { (it[0] as Boolean) to (it[1] as Int) }
+
+    /** 今の配置と形を枠 i に登録する（登録済みなら上書き）。 */
+    fun savePreset(i: Int) {
+        val s = listOf(if (vertical) 1 else 0, snapEdge, posCx, posCy, lengthDp, liftLDp, liftRDp, foldPct, pressXDp, pressBDp)
+        sp.edit().putString(presetKey(i), s.joinToString(",")).apply()
+    }
+
+    fun clearPreset(i: Int) = sp.edit().remove(presetKey(i)).apply()
+
+    /** 枠 i の配置と形に切り替える。登録が無ければ false。 */
+    fun applyPreset(i: Int): Boolean {
+        val p = sp.getString(presetKey(i), null)?.let { parsePreset(it) } ?: return false
+        val v = p[0] as Boolean
+        val e = sp.edit()
+        if (v != vertical) e.putString(shapeKey(vertical), "$lengthDp,$liftLDp,$liftRDp")
+        e.putBoolean("vertical", v).putInt("snap_edge", p[1] as Int)
+            .putFloat("pos_cx", p[2] as Float).putFloat("pos_cy", p[3] as Float)
+            .putInt("length", p[4] as Int).putInt("lift_l", p[5] as Int).putInt("lift_r", p[6] as Int)
+            .putInt("fold_pct", p[7] as Int).putInt("press_x", p[8] as Int).putInt("press_b", p[9] as Int)
+            .apply()
+        return true
+    }
+
+    private fun presetKey(i: Int) = "preset_${i + 1}"
+
+    private fun parsePreset(s: String): List<Any>? {
+        val a = s.split(',')
+        if (a.size != 10) return null
+        val ints = listOf(0, 1, 4, 5, 6, 7, 8, 9).associateWith { a[it].toIntOrNull() ?: return null }
+        val cx = a[2].toFloatOrNull() ?: return null
+        val cy = a[3].toFloatOrNull() ?: return null
+        return listOf(ints[0] == 1, ints[1]!!, cx, cy, ints[4]!!, ints[5]!!, ints[6]!!, ints[7]!!, ints[8]!!, ints[9]!!)
+    }
+
+    /**
+     * 2.2.31（065）：設定画面で決める値を、入れた時の状態に戻す（キーを消すと各 get の既定値になる）。
+     * 残す物：登録したアプリと並び（slots）・配置プリセット・言語・初期設定の進み具合と案内を見た印・動作中かどうか・
+     * 更新の確認で見つけた版の控え。運転中ロックを切る時の後始末（MotionLock.disable）は呼ぶ側で行う。
+     */
+    fun resetSettings() {
+        val e = sp.edit()
+        for (k in RESET_KEYS) e.remove(k)
+        e.apply()
+    }
 
     /**
      * 横⇄縦（v2.2）。縦にする時は左右どちらかの辺に吸い付け、横にする時は下の辺の中央に置く。
@@ -343,8 +416,19 @@ class Prefs(context: Context) {
     companion object {
         const val SLOT_COUNT = 10
         private const val KEY_SLOTS = "slots"
+        const val PRESET_COUNT = 3
+        /** 065 で戻すキー（設定画面に出ている値と、バーの上で決める位置・形・向き）。 */
+        private val RESET_KEYS = listOf(
+            "vibrate", "vib_level", "big_preview", "glove", "motion_lock", "launch_on_pass",
+            "button_size", "spacing", "bg_opacity", "band_color", "fade_sec", "fade_level",
+            "touch_reach", "swipe_pct", "settle_mode", "exp_gain", "tap_settle", "loop_view", "update_auto",
+            "pos_cx", "pos_cy", "length", "vertical", "snap_edge", "lift_l", "lift_r", "fold_pct", "press_x", "press_b",
+            "shape_v", "shape_h",
+        )
         /** 向きを替えて初めてその向きにした時、長さを新しい壁の長さからこれだけ短くした所までに収める（dp、v2.2.10・034）。 */
         const val SHAPE_ROOM_MARGIN_DP = 32
+        /** 向きを替えて控えの形を戻す時、曲げ（dp）を新しい向きの壁の長さのこの割合（%）までにする（2.2.28・060）。 */
+        const val TURN_LIFT_ROOM_PCT = 8
         const val SNAP_LEFT = 1
         const val SNAP_RIGHT = 2
         const val SNAP_BOTTOM = 4

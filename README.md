@@ -21,9 +21,11 @@ Everything else lives in Quick Settings tiles or the Settings screen.
 - **Scrolling feel** (Settings → Touch feel → Scrolling feel), for when the bar scrolls: how it glides to the center when you let go — **Classic**, **Calm**, **Smooth** or **Lively** (default Lively; Classic is the motion of 2.2.12 and earlier); a **swipe multiplier** (×1.0, ×1.4, ×1.8, ×2.2; default ×1.0) on top of the sensitivity; **Bring tapped apps to the center** (default on: a tap first brings the app to the center; off opens it right away); and **Wrap around at the ends** (default off).
 - **Length and curve.** The bar grows with the number of apps up to half the screen width. In edit mode, pull the knobs at either end: sideways changes the length, up or down bends the bar into an arc. Lower the left end for a right-thumb arc, the right end for a left-thumb arc — handy in a screen corner.
 - **Editing.** Icons wiggle; tap **+** to add apps from a large icon grid (it moves straight on to the next empty slot, so you can add several in a row), drag to reorder, drop an icon into the trash to remove it, and tap **Done** on the tray.
+- **Layout presets.** Save up to three bar layouts (position, direction, length and bend) and switch with one tap on the app's home screen; long-press a slot to overwrite or empty it
 - **Device switches.** Flashlight (toggles directly), **Home** (goes to the home screen), and Wi-Fi, Internet and Volume panels can be put on the bar — no extra permission. **Screen brightness** steps through Auto → 30% → 60% → 100% → Auto each time you swipe to it and let go; it needs the “Modify system settings” permission, which TraceDock asks for (with an explanation) only the first time you use it.
 - **Quick Settings tiles.** Start/stop the bar, and switch rain/glove mode, from the notification shade.
 - **Settings in three groups:** Bar look, Touch feel, and Safety & app (driving lock, language, updates, troubleshooting, about).
+- **Reset settings to default** (Settings → Safety & app → Troubleshooting). Your apps, their order, layout presets and language are kept
 - **Rain / glove mode.** Wider targets, keeps the selection if your finger drifts, ignores very short touches.
 - **Lock while driving (optional).** Using Android's Activity Recognition, the bar dims and lets touches pass through while you are detected moving by car or bike. Detection can lag by tens of seconds to minutes and may not trigger — treat it as an aid.
 - **Share settings by QR.** Show a QR of your apps, order, position and shape; a coworker reads it with the camera app or from a screenshot. TraceDock itself has no camera permission.
@@ -68,8 +70,8 @@ Everything else lives in Quick Settings tiles or the Settings screen.
 - Download the APK from this repository's **Releases** page and open it on your phone. Android will ask you to allow installs from that browser or file app.
 - Each release lists the SHA-256 of the APK so you can check the file.
 - **The official source is this repository's Releases page** (https://github.com/otoritan-dev/tracedock/releases). If someone sent you the APK (for example by direct message), install it only after checking that its SHA-256 matches the release notes here.
-  - Windows (PowerShell): `Get-FileHash .\tracedock-v2.2.25.apk -Algorithm SHA256`
-  - macOS / Linux: `shasum -a 256 tracedock-v2.2.25.apk`
+  - Windows (PowerShell): `Get-FileHash .\tracedock-v2.2.32.apk -Algorithm SHA256`
+  - macOS / Linux: `shasum -a 256 tracedock-v2.2.32.apk`
   - On a phone only: open the Releases page in the phone's browser and download from there.
 - Release APKs are built and signed by GitHub Actions from a tag. Signing certificate SHA-256:
   `3D:08:B6:31:5F:66:C8:6D:23:D6:0A:CB:57:D1:C5:58:E9:1E:6B:A8:E9:C6:11:1A:D2:04:5C:46:68:CC:0C:06`

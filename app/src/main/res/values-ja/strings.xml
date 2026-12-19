@@ -377,4 +377,19 @@
     <string name="set_loop">端から反対の端へつなげる</string>
     <string name="set_loop_sub">最後のアプリの先に最初のアプリが続いて見え、そのままなぞって回れます。オフでは端で止まります</string>
     <string name="set_sec_help">困った時</string>
+    <!-- 2.2.31（064・065） -->
+    <string name="preset_title">配置プリセット</string>
+    <string name="preset_sub">空き枠を押すと、今の位置・向き・長さ・曲げを登録します。登録した枠を押すとその配置に切り替え、長押しで上書き・空にできます</string>
+    <string name="preset_name">プリセット %1$d</string>
+    <string name="preset_empty">空き</string>
+    <string name="preset_saved">プリセット %1$d に登録しました</string>
+    <string name="preset_applied">プリセット %1$d に切り替えました</string>
+    <string name="preset_overwrite">今の配置で上書きする</string>
+    <string name="preset_overwritten">プリセット %1$d を上書きしました</string>
+    <string name="preset_cleared">プリセット %1$d を空にしました</string>
+    <string name="reset_all">設定をはじめに戻す</string>
+    <string name="reset_all_sub">登録したアプリと並び・配置プリセットは残ります</string>
+    <string name="reset_all_title">設定をはじめに戻しますか？</string>
+    <string name="reset_all_body">大きさ・色・操作の感覚・位置と形などの設定が、入れた時の状態に戻ります。登録したアプリと並び・配置プリセット・言語はそのまま残ります。</string>
+    <string name="reset_all_ok">戻す</string>
 </resources>

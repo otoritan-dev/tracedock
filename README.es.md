@@ -21,9 +21,11 @@ Todo lo demás está en los mosaicos de Ajustes rápidos o en Ajustes.
 - **Sensación al desplazar** (Ajustes → Sensación al tocar → Sensación al desplazar), para cuando la barra se desplaza: cómo llega al centro al soltar — **Clásico**, **Sereno**, **Suave** o **Vivo** (por defecto Vivo; Clásico es el movimiento de 2.2.12 y anteriores); un **multiplicador del deslizamiento** (×1.0, ×1.4, ×1.8, ×2.2; por defecto ×1.0) sobre la sensibilidad; **Llevar al centro la app tocada** (activado por defecto: al tocar, la app va primero al centro; desactivado, se abre al momento); y **Dar la vuelta en los extremos** (desactivado por defecto).
 - **Largo y curva.** La barra crece con el número de apps hasta la mitad del ancho de pantalla. En edición, tira de los círculos de los extremos: de lado cambia el largo, arriba o abajo la curva en arco. Baja el extremo izquierdo para el arco del pulgar derecho, el derecho para el izquierdo; útil en una esquina.
 - **Edición.** Los iconos tiemblan; toca **+** para elegir apps en una cuadrícula grande (pasa sola al siguiente hueco libre, así añades varias seguidas), arrastra para ordenar, suelta un icono en la papelera para quitarlo y toca **Listo** en la bandeja.
+- **Ajustes de posición.** Guarda hasta tres posiciones de la barra (posición, dirección, longitud y curva) y cambia entre ellas con un toque en la pantalla de inicio de la app; mantén pulsado un hueco para sobrescribirlo o vaciarlo
 - **Interruptores del teléfono.** Linterna (se enciende y apaga al momento), **Inicio** (va a la pantalla de inicio) y paneles de Wi-Fi, Internet y Volumen, sin permisos extra. El **brillo de la pantalla** pasa por Auto → 30% → 60% → 100% → Auto cada vez que deslizas hasta él y sueltas; necesita el permiso «Modificar ajustes del sistema», que TraceDock pide (con una explicación) solo la primera vez que lo usas.
 - **Mosaicos de Ajustes rápidos.** Iniciar/detener la barra y cambiar el modo lluvia/guantes desde el panel.
 - **Ajustes en tres grupos:** Aspecto de la barra, Sensación al tocar y Seguridad y app (bloqueo al conducir, idioma, actualizaciones, si algo falla, acerca de).
+- **Restablecer la configuración** (Ajustes → Seguridad y app → Si algo falla). Se conservan tus apps, su orden, los ajustes de posición y el idioma
 - **Modo lluvia / guantes.** Zonas más amplias, mantiene la selección si el dedo se desvía, ignora toques muy cortos.
 - **Bloqueo al conducir (opcional).** Con el reconocimiento de actividad de Android, la barra se atenúa y deja pasar los toques cuando se detecta que vas en coche o bici. Puede tardar de decenas de segundos a minutos o no activarse: úsalo como ayuda.
 - **Compartir ajustes por QR.** Muestra un QR de tus apps, orden, posición y forma; un compañero lo lee con la app de cámara o desde una captura. TraceDock no tiene permiso de cámara.
@@ -68,8 +70,8 @@ Todo lo demás está en los mosaicos de Ajustes rápidos o en Ajustes.
 - Descarga el APK de la página **Releases** de este repositorio y ábrelo en el teléfono. Android pedirá permitir instalaciones desde ese navegador o app de archivos.
 - Cada versión indica el SHA-256 del APK para comprobar el archivo.
 - **La fuente oficial es la página Releases de este repositorio** (https://github.com/otoritan-dev/tracedock/releases). Si alguien te envió el APK (por ejemplo por mensaje directo), instálalo solo después de comprobar que su SHA-256 coincide con las notas de la versión.
-  - Windows (PowerShell): `Get-FileHash .\tracedock-v2.2.25.apk -Algorithm SHA256`
-  - macOS / Linux: `shasum -a 256 tracedock-v2.2.25.apk`
+  - Windows (PowerShell): `Get-FileHash .\tracedock-v2.2.32.apk -Algorithm SHA256`
+  - macOS / Linux: `shasum -a 256 tracedock-v2.2.32.apk`
   - Solo con el teléfono: abre la página Releases en el navegador del teléfono y descarga desde ahí.
 - Los APK de las versiones los compila y firma GitHub Actions a partir de una etiqueta. SHA-256 del certificado de firma:
   `3D:08:B6:31:5F:66:C8:6D:23:D6:0A:CB:57:D1:C5:58:E9:1E:6B:A8:E9:C6:11:1A:D2:04:5C:46:68:CC:0C:06`

@@ -1,6 +1,7 @@
 package io.github.okayokay312.tracedock
 
 import android.app.Activity
+import android.app.AlertDialog
 import android.content.Context
 import android.content.Intent
 import android.graphics.Color
@@ -21,6 +22,7 @@ import android.widget.Toast
  * - 初期設定の進み具合（済んでいれば小さく）
  * - 使い方：なぞる・掴む・放す
  * - 設定・QR・タイルへの入口
+ * - 配置プリセット 3 枠（2.2.32・067：設定の奥から移した）
  */
 class MainActivity : Activity() {
 
@@ -105,6 +107,7 @@ class MainActivity : Activity() {
         if (!setupDone) setupCard()
         howto()
         links()
+        presets()
         if (setupDone) setupCard()
         col.addView(kit.text(getString(R.string.main_footer, appVersion()), 12f, Ui.SUB).apply {
             gravity = Gravity.CENTER
@@ -341,6 +344,91 @@ class MainActivity : Activity() {
             } else Toast.makeText(this, R.string.tile_add_manual, Toast.LENGTH_LONG).show()
         })
         col.addView(card, kit.cardLp())
+    }
+
+    /**
+     * 2.2.31（064）の配置プリセット 3 枠。2.2.32（067）で設定「バーの見た目」の奥から、ホームの「通知パネルにタイルを置く」の下の別枠へ移した。
+     * 空き枠：押すと今の配置と形を登録。登録済み：押すとその配置と形に切り替え、長押しで上書き・空にする。
+     * 保存先（Prefs の preset_1〜3）は変えていない。
+     */
+    private fun presets() {
+        val d = resources.displayMetrics.density
+        val card = kit.card(14f)
+        card.addView(kit.row(Glyph.Kind.LAYERS, Ui.ACCENT, getString(R.string.preset_title), getString(R.string.preset_sub)))
+        val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, kit.px(4f), 0, 0) }
+        for (i in 0 until Prefs.PRESET_COUNT) {
+            val info = prefs.presetInfo(i)
+            val b = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER
+                setPadding(kit.px(4f), kit.px(10f), kit.px(4f), kit.px(10f))
+                if (info == null) {
+                    background = Ui.pressable(Color.WHITE, 16 * d, Ui.LINE, d)
+                    addView(kit.icon(Glyph.Kind.PLUS, Ui.SUB, null, 36f))
+                    addView(kit.text(getString(R.string.preset_name, i + 1), 12.5f, Ui.SUB, bold = true).apply { gravity = Gravity.CENTER; setPadding(0, kit.px(6f), 0, 0) })
+                    addView(kit.text(getString(R.string.preset_empty), 11.5f, Ui.SUB).apply { gravity = Gravity.CENTER })
+                    contentDescription = getString(R.string.preset_name, i + 1) + " " + getString(R.string.preset_empty)
+                    setOnClickListener { registerPreset(i, getString(R.string.preset_saved, i + 1)) }
+                } else {
+                    background = Ui.pressable(Ui.ACCENT_SOFT, 16 * d, Ui.ACCENT, 2 * d)
+                    addView(kit.icon(if (info.first) Glyph.Kind.ROTATE else Glyph.Kind.LENGTH, Ui.ACCENT, Color.WHITE, 36f))
+                    addView(kit.text(getString(R.string.preset_name, i + 1), 12.5f, Ui.TEXT, bold = true).apply { gravity = Gravity.CENTER; setPadding(0, kit.px(6f), 0, 0) })
+                    val sub = presetWhere(info.first, info.second)
+                    addView(kit.text(sub, 11.5f, Ui.ACCENT).apply { gravity = Gravity.CENTER })
+                    contentDescription = getString(R.string.preset_name, i + 1) + " " + sub
+                    setOnClickListener {
+                        if (prefs.applyPreset(i)) {
+                            refreshDock()
+                            build()
+                            Toast.makeText(this@MainActivity, getString(R.string.preset_applied, i + 1), Toast.LENGTH_SHORT).show()
+                        }
+                    }
+                    setOnLongClickListener { presetMenu(i); true }
+                }
+            }
+            row.addView(b, LinearLayout.LayoutParams(0, -1, 1f).apply { setMargins(if (i == 0) 0 else kit.px(4f), 0, if (i == Prefs.PRESET_COUNT - 1) 0 else kit.px(4f), 0) })
+        }
+        card.addView(row)
+        col.addView(card, kit.cardLp())
+    }
+
+    private fun registerPreset(i: Int, done: String) {
+        prefs.savePreset(i)
+        build()
+        Toast.makeText(this, done, Toast.LENGTH_SHORT).show()
+    }
+
+    /** 登録済みの枠の長押し：今の配置で上書き／この枠を空にする／やめる。 */
+    private fun presetMenu(i: Int) {
+        val items = arrayOf(getString(R.string.preset_overwrite), getString(R.string.picker_remove))
+        AlertDialog.Builder(this)
+            .setTitle(getString(R.string.preset_name, i + 1))
+            .setItems(items) { _, which ->
+                if (which == 0) registerPreset(i, getString(R.string.preset_overwritten, i + 1))
+                else {
+                    prefs.clearPreset(i)
+                    build()
+                    Toast.makeText(this, getString(R.string.preset_cleared, i + 1), Toast.LENGTH_SHORT).show()
+                }
+            }
+            .setNegativeButton(R.string.qr_cancel, null)
+            .show()
+    }
+
+    /** 枠の添え書き：向きと付いている壁（例「横・下」「縦・右」）。壁に付いていなければ向きだけ。 */
+    private fun presetWhere(vertical: Boolean, snap: Int): String {
+        val o = getString(if (vertical) R.string.orient_v else R.string.orient_h)
+        val w = when {
+            snap and Prefs.SNAP_LEFT != 0 -> getString(R.string.tr_snap_l)
+            snap and Prefs.SNAP_RIGHT != 0 -> getString(R.string.tr_snap_r)
+            snap and Prefs.SNAP_BOTTOM != 0 -> getString(R.string.tr_snap_b)
+            else -> null
+        }
+        return if (w == null) o else "$o・$w"
+    }
+
+    private fun refreshDock() {
+        if (DockService.running) startService(Intent(this, DockService::class.java).setAction(DockService.ACTION_REFRESH))
     }
 
     private fun appVersion(): String = try {

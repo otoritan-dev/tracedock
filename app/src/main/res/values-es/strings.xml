@@ -368,4 +368,19 @@
     <string name="set_loop">Dar la vuelta en los extremos</string>
     <string name="set_loop_sub">Tras la última app aparece la primera, así puedes seguir deslizando en círculo. Desactivado, la barra se detiene en los extremos</string>
     <string name="set_sec_help">Si algo falla</string>
+    <!-- 2.2.31（064・065） -->
+    <string name="preset_title">Ajustes de posición</string>
+    <string name="preset_sub">Toca un hueco vacío para guardar la posición, dirección, longitud y curva actuales. Toca uno guardado para cambiar a él; mantén pulsado para sobrescribir o vaciar</string>
+    <string name="preset_name">Ajuste %1$d</string>
+    <string name="preset_empty">Vacío</string>
+    <string name="preset_saved">Guardado en el ajuste %1$d</string>
+    <string name="preset_applied">Cambiado al ajuste %1$d</string>
+    <string name="preset_overwrite">Sobrescribir con la posición actual</string>
+    <string name="preset_overwritten">Ajuste %1$d sobrescrito</string>
+    <string name="preset_cleared">Ajuste %1$d vaciado</string>
+    <string name="reset_all">Restablecer la configuración</string>
+    <string name="reset_all_sub">Se conservan tus apps, su orden y los ajustes de posición</string>
+    <string name="reset_all_title">¿Restablecer la configuración?</string>
+    <string name="reset_all_body">El tamaño, el color, el tacto, la posición, la forma y demás ajustes vuelven al estado de la instalación. Se conservan tus apps y su orden, los ajustes de posición y el idioma.</string>
+    <string name="reset_all_ok">Restablecer</string>
 </resources>

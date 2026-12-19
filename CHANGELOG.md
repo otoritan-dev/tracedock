@@ -1,8 +1,82 @@
 # Changelog
 
+## 2.2.32
+
+Release. 2.2.26 to 2.2.31 were test builds and were not published; their changes are listed below. In short, since 2.2.25: a set of fixes to how the bar behaves when you move it to an edge, layout presets, and a way to reset settings to default.
+
+### If you are updating from 2.2.12
+
+- The default way the bar glides to the center is now “Lively”; see 2.2.25 below for how to get the 2.2.12 motion back. Your apps, layout and other settings stay.
+
+### Changed
+
+- **Layout presets are now on the app's home screen**, in their own card below "Add a Quick Settings tile". Tap, long-press and the labels work as in 2.2.31. They are no longer in Settings → Bar look → Position and shape.
+- Presets saved in 2.2.31 are kept.
+
+### Permission changes
+
+None. The same 14 permissions as 2.2.25 (checked by CI on every release build).
+
+### Known limitations
+
+- The same as 2.2.23 (see below).
+- On Android 12 and earlier, the bar can still disappear or shift for a moment when you grab it or when it sticks to an edge (the fixes in 2.2.27 and 2.2.28 need Android 13 or later).
+
+## 2.2.31
+
+Test build, not published.
+
+### Added
+
+- **Layout presets:** three slots that remember the bar's position, direction, length and bend. Tap an empty slot to save the current layout; tap a saved slot to switch to it; long-press to overwrite it or empty it. Each slot shows a label such as "Horizontal" or "Vertical・snapped right". (Moved to the home screen in 2.2.32.)
+- **Reset settings to default** (Settings → Safety & app → Troubleshooting): after a confirmation, size, color, feel, position, shape and the other settings go back to how they were when installed. Your apps and their order, layout presets and language are kept.
+
+## 2.2.30
+
+Test build, not published.
+
+### Fixed
+
+- A bent vertical bar on the left or right edge no longer stays flat at both ends with a bulge in the middle; the whole arc gets evenly shallower (the same fix as 2.2.29, for the side edges).
+- When you carry a bar from the bottom to a side edge (or from a side to the bottom) and it turns, pushing further into the edge now keeps straightening it until it is straight. Before, it stopped part way until you let go and grabbed it again.
+
+## 2.2.29
+
+Test build, not published.
+
+### Fixed
+
+- A bent horizontal bar on the bottom edge no longer stays flat at both ends with a bulge in the middle; the whole arc gets evenly shallower along the edge. Pushing in further still straightens it.
+
+## 2.2.28
+
+Test build, not published.
+
+### Fixed
+
+- The bar no longer disappears for a moment when you start or finish moving it (Android 13 and later).
+- When the bar turns between horizontal and vertical, the bend it remembered for that direction is now kept to a size that suits the edge. A deep arc made in older versions no longer comes back as a large bulge in the middle.
+
+## 2.2.27
+
+Test build, not published.
+
+### Fixed
+
+- After the bar sticks to an edge (and when you grab it), it no longer slides away for a moment and comes back. Android was animating the move of the bar's window; this is now turned off (Android 13 and later).
+
+## 2.2.26
+
+Test build, not published.
+
+### Fixed
+
+- **Carrying the bar to an edge where it turns:** when you move a vertical bar to the bottom edge, or a horizontal bar to the left or right edge, it now shows the turned shape while you are still moving it, and that shape is kept when you let go. It no longer bends into an L shape at the edge and gets stuck there. The end of the bar folds into a corner only when the bar is already stuck to its own edge.
+- **The Edit circle:** when your finger reaches the Edit circle, the bar no longer jumps back to where it was before you grabbed it; it stays under your finger. Releasing on the circle enters edit mode with the bar where you released it. While your finger is on the circle, the circle is drawn above the bar so you can see it light up.
+
 ## 2.2.25
 
-First release published from this repository. 2.2.3 to 2.2.24 were test builds and were not published. The changes since 2.2.12 are listed under 2.2.23 below (new features end there); 2.2.24 only changed the update address, and 2.2.25 only changes how problems are reported.
+Prepared as the first release from this repository, but not published; 2.2.32 is published instead. 2.2.3 to 2.2.24 were test builds and were not published. The changes since 2.2.12 are listed under 2.2.23 below (new features end there); 2.2.24 only changed the update address, and 2.2.25 only changes how problems are reported.
 
 ### If you are updating from 2.2.12 — the glide changes
 

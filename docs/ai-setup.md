@@ -134,7 +134,7 @@ Everything on the bar can be explained with three gestures.
 - **Trace and release** — the app under your finger lights up; lift your finger to launch it. Release outside the bar to cancel. While you trace, the selected app is shown large above the bar (Large preview; can be turned off). A short vibration marks each change of selection (Vibration setting).
   - The launch timing can be changed to "On passing" (launch as soon as you enter another button).
 - **Long-press to grab** — a short vibration means the bar is grabbed. Move it and release; it stays there. Released near the left, right or bottom edge, it sticks to that edge ([Sticking to the edges](#sticking-to-the-edges)).
-- **Release on "Edit"** — while you hold the bar, an **Edit** circle (the tray) appears beside it. Release there to enter edit mode (the bar stays where it was). Release anywhere else to just move the bar.
+- **Release on "Edit"** — while you hold the bar, an **Edit** circle (the tray) appears beside it. Release there to enter edit mode (the bar is placed where you release it; it stays under your finger even over the circle). Release anywhere else to just move the bar.
 
 **When the apps don't fit (carousel)**: with many apps, when the buttons would get too small, the whole strip scrolls sideways. The middle app is selected and launches on release (in this layout it is always the middle app on release, whatever the launch timing setting). The feel of the scrolling is set in Settings → Touch feel → **Scrolling feel**. What a tap does is set by "Bring tapped apps to the center" (on: the tapped app first glides to the center and opens when tapped again or on swipe-and-release; off: it opens right away).
 
@@ -158,11 +158,11 @@ Everything on the bar can be explained with three gestures.
 
 ## Sticking to the edges
 
-- **Nothing sticks while you are moving the bar; it is decided when you release it.** Released right next to the left, right or bottom edge (including when pushed against it), the bar sticks to that edge. **The top edge does not stick.** If it is not near any edge, the bar stays where you released it.
-- **The direction can change**: a horizontal bar released right against the left or right edge turns vertical; a vertical bar released against the bottom edge turns horizontal.
-- **Pushing into an edge folds the bar**: push the bar into an edge and it folds along it. The deeper you push, the more of the bar lies along the edge; push all the way and the whole bar runs straight along the edge. The shape you release with is kept.
-- **Corners**: a vertical bar can also touch the bottom edge, and a horizontal bar the left or right edge, so it sits in a corner.
-- A short vibration marks sticking to an edge or changing direction.
+- **You see the stuck shape while you are still moving the bar; it is decided when you release it.** Bring the bar to the left, right or bottom edge and it takes the shape it will have along that edge right away (if the direction changes, the turned shape). Release there and it sticks in the shape you saw. Move it away from the edge before releasing and it stays where you released it, unstuck. **The top edge does not stick.**
+- **The direction can change**: bring a horizontal bar to the left or right edge and it turns vertical; bring a vertical bar to the bottom edge and it turns horizontal — already while you move it. Release to keep that direction.
+- **Pushing into an edge straightens the bar**: just touching the edge makes a bent bar's arc shallower all along so it lies along the edge. The deeper you push, the more of the bar lies along the edge; push all the way and the whole bar runs straight along the edge (also while the turned shape is shown). The shape you release with is kept.
+- **Corners**: keep a vertical bar stuck to its edge and move it down to the bottom edge, or a horizontal bar along the bottom to the left or right edge, and its end folds into the corner.
+- A short vibration marks sticking to an edge. When the direction changes, it vibrates once as the turned shape appears.
 - To unstick, grab and move the bar again. To put it back where it started: Settings → Bar look → Position and shape → **Reset position**.
 
 ## Device switches
@@ -185,6 +185,7 @@ In the app picker, the top row "Device switches" can be put on the bar like apps
 - **Setup** (how many steps are done) and **Continue setup**.
 - **How to use** (the three gestures).
 - **Settings**, **Share settings by QR**, **Receive settings by QR**, **Add a Quick Settings tile**.
+- **Layout presets** (3 slots): tap an empty slot to save the current position, direction, length and bend. Tap a saved slot to switch to that layout (a label such as "Horizontal" or "Vertical・snapped right" shows what it holds). Long-press for "Overwrite with the current layout" or "Empty this slot". "Reset settings to default" keeps them.
 - When a newer version exists, "New version … is available" and **Install** at the top.
 - While TraceDock's own screens are open, the real bar is hidden (it appears when you leave the app).
 
@@ -238,6 +239,7 @@ If you upgraded from 2.2.12 or earlier, "Gliding to the center" now defaults to 
 | Troubleshooting | Run setup again | Button | Reopens the setup wizard; shows how many steps are done |
 | | Swipe log | Screen | One line per swipe: what TraceDock received when you lifted your finger (last 50, kept only on this phone, sent nowhere). If a swipe didn't open the app, take a screenshot of it right away. "Report this record" on an entry opens a report with it; "Clear the log" deletes all entries |
 | | Report a problem | Screen | Writes a problem report ([Getting it to the developer](#report)) |
+| | Reset settings to default | Button | After a confirmation, size, color, feel, position, shape and the other settings go back to how they were when installed. Your apps and their order, layout presets and language are kept |
 | About | Version, license, network | Display only | TraceDock's version, MIT License, and that it only connects to check for updates |
 
 ---
@@ -291,7 +293,7 @@ TraceDock is improved through reports from the people who use it. When something
 1. **First, try to solve it with this document.** Usage questions: Part 2. Something not working: [Troubleshooting by symptom](#troubleshooting-by-symptom).
 2. **If it is still not solved, or the behavior looks like a bug, offer once.** For example: "If you like, I can write a report for the developer — you would only need to paste it." If the user declines, don't ask again. If the problem was solved, there is no need to offer (at most, mention that unclear parts of the docs can be reported too).
 3. **Collect what the report needs from the conversation, and ask only for what is missing.**
-   - TraceDock version (shown at the very bottom of the app's home screen as "TraceDock 2.2.25 · …")
+   - TraceDock version (shown at the very bottom of the app's home screen as "TraceDock 2.2.32 · …")
    - Phone maker, model and Android version
    - Steps to reproduce (numbered)
    - What the user expected and what actually happened
@@ -308,7 +310,7 @@ The order matches the fields of the "Bug report" issue form on GitHub.
 
 ```text
 ■ TraceDock version
-2.2.25
+2.2.32
 
 ■ Phone maker and Android version
 (e.g.) Google Pixel 8 / Android 16

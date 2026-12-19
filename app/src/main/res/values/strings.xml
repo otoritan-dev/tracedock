@@ -378,4 +378,19 @@
     <string name="set_loop">Wrap around at the ends</string>
     <string name="set_loop_sub">The first app appears after the last one, so you can keep swiping round. When off, the bar stops at the ends</string>
     <string name="set_sec_help">Troubleshooting</string>
+    <!-- 2.2.31（064・065） -->
+    <string name="preset_title">Layout presets</string>
+    <string name="preset_sub">Tap an empty slot to save the current position, direction, length and bend. Tap a saved slot to switch to it; long-press to overwrite or empty it</string>
+    <string name="preset_name">Preset %1$d</string>
+    <string name="preset_empty">Empty</string>
+    <string name="preset_saved">Saved to preset %1$d</string>
+    <string name="preset_applied">Switched to preset %1$d</string>
+    <string name="preset_overwrite">Overwrite with the current layout</string>
+    <string name="preset_overwritten">Overwrote preset %1$d</string>
+    <string name="preset_cleared">Emptied preset %1$d</string>
+    <string name="reset_all">Reset settings to default</string>
+    <string name="reset_all_sub">Your apps, their order and layout presets are kept</string>
+    <string name="reset_all_title">Reset settings to default?</string>
+    <string name="reset_all_body">Size, color, feel, position, shape and the other settings go back to how they were when installed. Your apps and their order, layout presets and language are kept.</string>
+    <string name="reset_all_ok">Reset</string>
 </resources>

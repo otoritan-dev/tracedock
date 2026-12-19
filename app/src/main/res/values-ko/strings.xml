@@ -368,4 +368,19 @@
     <string name="set_loop">끝에서 반대쪽 끝으로 잇기</string>
     <string name="set_loop_sub">마지막 앱 다음에 첫 번째 앱이 이어져 보이고, 그대로 밀어서 돌 수 있습니다. 끄면 끝에서 멈춥니다</string>
     <string name="set_sec_help">문제가 있을 때</string>
+    <!-- 2.2.31（064・065） -->
+    <string name="preset_title">배치 프리셋</string>
+    <string name="preset_sub">빈 칸을 누르면 지금의 위치·방향·길이·휘어짐을 등록합니다. 등록한 칸을 누르면 그 배치로 바뀌고, 길게 누르면 덮어쓰기·비우기를 할 수 있습니다</string>
+    <string name="preset_name">프리셋 %1$d</string>
+    <string name="preset_empty">빈 칸</string>
+    <string name="preset_saved">프리셋 %1$d에 등록했습니다</string>
+    <string name="preset_applied">프리셋 %1$d(으)로 바꿨습니다</string>
+    <string name="preset_overwrite">지금의 배치로 덮어쓰기</string>
+    <string name="preset_overwritten">프리셋 %1$d을(를) 덮어썼습니다</string>
+    <string name="preset_cleared">프리셋 %1$d을(를) 비웠습니다</string>
+    <string name="reset_all">설정을 처음으로 되돌리기</string>
+    <string name="reset_all_sub">등록한 앱과 순서·배치 프리셋은 남습니다</string>
+    <string name="reset_all_title">설정을 처음으로 되돌릴까요?</string>
+    <string name="reset_all_body">크기·색·조작 감각·위치와 모양 등의 설정이 설치했을 때로 돌아갑니다. 등록한 앱과 순서·배치 프리셋·언어는 그대로 남습니다.</string>
+    <string name="reset_all_ok">되돌리기</string>
 </resources>

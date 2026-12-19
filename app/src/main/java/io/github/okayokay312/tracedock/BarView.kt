@@ -349,7 +349,15 @@ class BarView(context: Context) : View(context) {
             // 沿う壁の向きの軸（下の壁なら x、左右の壁なら y）
             val axisA = if (a == Prefs.SNAP_BOTTOM) 0 else 1
             val p0 = p
-            fun folded(f: Float) = foldWall(p0, a, foldDepthOf(p0, a, f))
+            // 2.2.29（061）：横置きで両端が下の壁の側へ下がった弧（∩）は、端から折ると両端だけが平らになり、真ん中が弧の
+            // まま盛り上がる。この時は折らずに、弧全体を沿う割合の分だけ均一に浅くする（1 でまっすぐ。芯の長さは同じ）
+            // 2.2.30（023）：縦置きの左右の壁も同じ。手元の座標の +y が押し当てた壁の側を向くか（縦置きは、動かしている間に
+            // 開いた側を壁へ向けたまま反対の壁へ運ぶと、+y が壁の反対を向く。032）で、両端が壁の側へ寄っているかを見る
+            val toWall = if (orient == ORIENT_H || (orient == ORIENT_VR) == (a == Prefs.SNAP_RIGHT)) 1f else -1f
+            val ea = base.ay * toWall
+            val eb = base.by * toWall
+            val flatten = ea >= 0f && eb >= 0f && (ea > 0f || eb > 0f)
+            fun folded(f: Float) = if (flatten) flattened(s0, s1, f) else foldWall(p0, a, foldDepthOf(p0, a, f))
             var q = folded(foldAlong)
             if (alongRoom > 0f && spanOf(q, axisA) + h > alongRoom) {
                 // 壁の長さに入る所までの割合を探す（沿う割合が大きいほど帯は壁に沿って長くなる）
@@ -414,6 +422,35 @@ class BarView(context: Context) : View(context) {
         for (i in 0 until p.size / 2) ext1 = max(ext1, p[2 * i + axis] * outward)
         val dPerp = (ext0 - ext1) * outward
         for (i in 0 until p.size / 2) { p[2 * i + along] += dAlong; p[2 * i + axis] += dPerp }
+    }
+
+    /**
+     * 2.2.29（061）：押し当てていない芯の曲げを (1 - f) 倍に浅くした芯を、s0〜s1 の折れ線（画面の向き、FOLD_SAMPLES + 1 点）に
+     * する。弦を延ばして芯の長さを押し当てていない芯とそろえる（アイコンの並び・s の始まりが変わらない）。
+     */
+    private fun flattened(s0: Float, s1: Float, f: Float): FloatArray {
+        val k = 1f - f.coerceIn(0f, 1f)
+        val ll = -base.ay * k
+        val lr = -base.by * k
+        val want = base.length
+        var lo = base.bx - base.ax
+        var hi = max(lo, want)
+        var t = Track(hi, ll, lr)
+        if (t.length < want) hi = want * 2f
+        repeat(20) {
+            val mid = (lo + hi) / 2f
+            if (Track(mid, ll, lr).length < want) lo = mid else hi = mid
+        }
+        t = Track(hi, ll, lr)
+        val m = FOLD_SAMPLES
+        val p = FloatArray((m + 1) * 2)
+        for (j in 0..m) {
+            t.point(s0 + (s1 - s0) * j / m, tmp)
+            toScreen(tmp[0], tmp[1], tmp2)
+            p[2 * j] = tmp2[0]
+            p[2 * j + 1] = tmp2[1]
+        }
+        return p
     }
 
     /** 折れ線 p の始めから点 k までの長さ。 */
@@ -1473,7 +1510,8 @@ class BarView(context: Context) : View(context) {
             if (reveal <= 0f) { postInvalidateOnAnimation(); return }
         }
         val layer = if (reveal < 1f) canvas.saveLayerAlpha(null, (reveal * 255).toInt()) else -1
-        receptacle?.let { if (!preview) drawReceptacle(canvas, it, loc) }
+        // 2.2.26（057）：受け皿の上でもバーは指に付いたまま動くので、光っている間（指が丸の上）は丸をバーの上に描く
+        receptacle?.let { if (!preview && !receptacleHot) drawReceptacle(canvas, it, loc) }
         drawTx = tx
         drawTy = ty
         canvas.save()
@@ -1493,6 +1531,7 @@ class BarView(context: Context) : View(context) {
         }
         drawBar(canvas, now)
         canvas.restore()
+        receptacle?.let { if (!preview && receptacleHot) drawReceptacle(canvas, it, loc) }
         if (layer >= 0) canvas.restoreToCount(layer)
 
         if (animating) postInvalidateOnAnimation()

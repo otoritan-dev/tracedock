@@ -368,4 +368,19 @@
     <string name="set_loop">首尾相连</string>
     <string name="set_loop_sub">最后一个应用后面接着显示第一个应用，可以一直滑动循环。关闭时在两端停止</string>
     <string name="set_sec_help">遇到问题时</string>
+    <!-- 2.2.31（064・065） -->
+    <string name="preset_title">布局预设</string>
+    <string name="preset_sub">点按空格可保存当前的位置、方向、长度和弯曲。点按已保存的格可切换到该布局，长按可覆盖或清空</string>
+    <string name="preset_name">预设 %1$d</string>
+    <string name="preset_empty">空</string>
+    <string name="preset_saved">已保存到预设 %1$d</string>
+    <string name="preset_applied">已切换到预设 %1$d</string>
+    <string name="preset_overwrite">用当前布局覆盖</string>
+    <string name="preset_overwritten">已覆盖预设 %1$d</string>
+    <string name="preset_cleared">已清空预设 %1$d</string>
+    <string name="reset_all">恢复默认设置</string>
+    <string name="reset_all_sub">已登记的应用及顺序、布局预设会保留</string>
+    <string name="reset_all_title">要恢复默认设置吗？</string>
+    <string name="reset_all_body">大小、颜色、操作手感、位置和形状等设置将恢复到安装时的状态。已登记的应用及顺序、布局预设和语言会保留。</string>
+    <string name="reset_all_ok">恢复</string>
 </resources>

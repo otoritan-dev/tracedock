@@ -637,6 +637,8 @@ class SettingsActivity : Activity() {
         card.addView(kit.row(Glyph.Kind.SHARE, Ui.ACCENT, getString(R.string.report_title), getString(R.string.report_entry_sub)) {
             startActivity(Intent(this, ReportActivity::class.java))
         })
+        card.addView(kit.divider())
+        card.addView(kit.row(Glyph.Kind.RESET, Ui.DANGER, getString(R.string.reset_all), getString(R.string.reset_all_sub)) { confirmResetAll() })
         col.addView(card, kit.cardLp())
     }
 
@@ -720,7 +722,28 @@ class SettingsActivity : Activity() {
             row.addView(b, LinearLayout.LayoutParams(0, -1, 1f).apply { setMargins(if (i == 0) 0 else kit.px(4f), 0, if (i == 2) 0 else kit.px(4f), 0) })
         }
         card.addView(row)
+        // 2.2.32（067）：配置プリセットはアプリのホーム画面へ移した（MainActivity.presets）
         col.addView(card, kit.cardLp())
+    }
+
+    /**
+     * 2.2.31（065）：設定をはじめに戻す。確認を出してから、設定の値だけを戻す（Prefs.resetSettings）。
+     * 登録したアプリと並び・配置プリセット・言語は残す。
+     */
+    private fun confirmResetAll() {
+        AlertDialog.Builder(this)
+            .setTitle(R.string.reset_all_title)
+            .setMessage(R.string.reset_all_body)
+            .setPositiveButton(R.string.reset_all_ok) { _, _ ->
+                if (prefs.motionLock) MotionLock.disable(this)
+                prefs.resetSettings()
+                takeLengthBase()
+                refreshDock()
+                build()
+                Toast.makeText(this, R.string.set_reset_done, Toast.LENGTH_SHORT).show()
+            }
+            .setNegativeButton(R.string.qr_cancel, null)
+            .show()
     }
 
     // ---- 安全（運転中ロック） ----

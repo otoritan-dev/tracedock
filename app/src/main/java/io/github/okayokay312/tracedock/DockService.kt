@@ -148,10 +148,19 @@ class DockService : Service() {
     private var startOrient = BarView.ORIENT_H
     /** 移動中に押し当てている壁（Prefs.SNAP_*）。吸着ではなく、指が壁の先まで押し込んでいる所（v2.2.6・023）。 */
     private var moveTouch = 0
-    /** 掴んだ時の押し当ての深さ（受け皿の上で元の形に戻して見せる時に使う）。 */
-    private var startDepthX = 0f
-    private var startDepthB = 0f
-    private var startFold = BarView.FOLD_SNAP
+    /**
+     * 2.2.26（057）：動かしている間に、今の向きで沿わない壁（横置きの左右、縦置きの上下）へ寄せ切った → 離せば向きが替わる。
+     * その間は替わった後の形と置き場所で見せ、離した時もこの値で決める（ドラッグ中の見た目と離した後を食い違わせない）。
+     * turnWall は付ける壁（縦にする時は SNAP_LEFT／SNAP_RIGHT、横にする時は SNAP_BOTTOM、上の辺は 0）。
+     * turnAnchorP・turnAtP は離した後の組み直しで使う turnAnchor・turnAt（046：壁に触れた端にそろえる）
+     */
+    private var turnPending = false
+    private var turnToVertical = false
+    private var turnWall = 0
+    private var turnCx = 0f
+    private var turnCy = 0f
+    private var turnAnchorP = 0
+    private var turnAtP = 0f
     /**
      * 移動の起点（v2.2.8・031）。沿う壁に付いていたバーは、沿う壁の向きだけ「今の折れ（foldAlong）になる押し込みの所」に置く。
      * 掴んだ所から指の動きを足すので、掴んだ瞬間に形が跳ばず、壁から引くと折れがほどけてから離れる。
@@ -396,16 +405,16 @@ class DockService : Service() {
     private val gapPx get() = prefs.spacingDp * dp
 
     /** バーの長い方向の画面の長さ（横置きは幅、縦置きは高さ）。 */
-    private fun axisLen(screen: Point) = if (prefs.vertical) screen.y.toFloat() else screen.x.toFloat()
+    private fun axisLen(screen: Point, vertical: Boolean = prefs.vertical) = if (vertical) screen.y.toFloat() else screen.x.toFloat()
 
     /**
      * 帯の長さ。枠形編集で決めた長さがあればそれ。無ければ登録数に応じて伸び、画面（長い方向）の半分で止まる
      * （それを超える分はボタンが縮み、最小を下回ればカルーセルになる）。
      */
-    private fun bandWidth(screen: Point, n: Int): Float {
+    private fun bandWidth(screen: Point, n: Int, vertical: Boolean = prefs.vertical, lengthDp: Int = prefs.lengthDp): Float {
         val minW = BarView.minWidth(buttonPx, gapPx, dp)
-        val axis = axisLen(screen)
-        val w = if (prefs.lengthDp > 0) prefs.lengthDp * dp
+        val axis = axisLen(screen, vertical)
+        val w = if (lengthDp > 0) lengthDp * dp
         else min(BarView.neededWidth(n, buttonPx, gapPx, dp), max(axis / 2f, minW))
         return w.coerceIn(minW, axis)
     }
@@ -437,9 +446,9 @@ class DockService : Service() {
     }
 
     /** 沿う壁（縦置きは左右、横置きは下）の長さ（v2.2.8）。まっすぐにした帯がこれより長くなる所までは沿わせない。 */
-    private fun alongRoom(screen: Point): Float {
+    private fun alongRoom(screen: Point, vertical: Boolean = prefs.vertical): Float {
         val ins = wallInsets()
-        return if (prefs.vertical) screen.y - ins.bottom.toFloat() else screen.x - ins.left - ins.right.toFloat()
+        return if (vertical) screen.y - ins.bottom.toFloat() else screen.x - ins.left - ins.right.toFloat()
     }
 
     /** 向き toVertical で沿う壁の長さ（dp）。向きを替える時の長さの上限に使う（v2.2.10・034）。 */
@@ -568,7 +577,7 @@ class DockService : Service() {
             wm.addView(v, p)
             bar = v
         } else if (!sameWindow(barParams, p)) {
-            maskWindowSwap(v)
+            if (swapNeedsMask(v)) maskWindowSwap(v) else v.animate().cancel()
             update(v, p)
         } else if (v.alpha < 1f) {
             // 窓は変わらない（編集を終えたが隠している間など）：消した分だけ戻す
@@ -630,7 +639,18 @@ class DockService : Service() {
         val y = (v.ay + box.top - m).roundToInt()
         val w = (box.width() + m * 2).roundToInt()
         val h = (box.height() + m * 2).roundToInt()
-        return baseParams(x, y, w, h, touchable = !locked && !suppressed)
+        return baseParams(x, y, w, h, touchable = !locked && !suppressed).noMoveAnimation()
+    }
+
+    /**
+     * 2.2.27（058）：バーの窓は、位置が変わった時に OS の移動のアニメーションをさせない（Android 13 以降）。
+     * 掴んだ時（帯だけ→画面いっぱい）と、吸着の貼り付けを終えた時（画面いっぱい→帯だけ）に窓の位置が変わると、OS が窓を
+     * 古い位置から新しい位置へ動かす。バーは窓が新しい位置にある前提で描く（getLocationOnScreen を引く）ので、その間
+     * バーが壁から離れた所に見え、そこから戻って見えていた（「一度離れて、またくっつく」）。隠し（maskWindowSwap）の
+     * 180ms より移動が長いと後半が見えていた。Android 12 以前は公開の手段が無いので今まで通り
+     */
+    private fun WindowManager.LayoutParams.noMoveAnimation() = apply {
+        if (Build.VERSION.SDK_INT >= 33) setCanPlayMoveAnimation(false)
     }
 
     /**
@@ -643,7 +663,7 @@ class DockService : Service() {
 
     private fun stageParams(): WindowManager.LayoutParams {
         val screen = screenSize()
-        return baseParams(0, 0, screen.x, screen.y, touchable = true)
+        return baseParams(0, 0, screen.x, screen.y, touchable = true).noMoveAnimation()
     }
 
     private fun barWindowParams(v: BarView) = if (editStage() || stickHold) stageParams() else normalParams(v)
@@ -664,6 +684,14 @@ class DockService : Service() {
 
     private fun sameRect(a: WindowManager.LayoutParams?, b: WindowManager.LayoutParams) =
         a != null && a.x == b.x && a.y == b.y && a.width == b.width && a.height == b.height
+
+    /**
+     * 2.2.28（059）：窓の大きさ・位置を変える時に隠すか。Android 13 以降はバーの窓に OS の移動のアニメーションをさせない
+     * （noMoveAnimation、058）ので、窓は一度で新しい位置・大きさになり、隠さなくても消えもずれも出ない。隠していたことで、
+     * 掴んだ時（帯だけ→画面いっぱい）と吸着の貼り付けを終えた時（画面いっぱい→帯だけ）に、約 0.2 秒バーが消えて見えていた
+     * （「枠移動の始まりと終わりに一瞬枠が消える」）。Android 12 以前と、「完了」で消した後に組み直す時（すっと出す）は今まで通り隠す
+     */
+    private fun swapNeedsMask(v: BarView) = Build.VERSION.SDK_INT < 33 || v.alpha < 1f
 
     /**
      * 窓の大きさ・位置を変える時（編集の外で長押しして掴んだ・離した、編集を終えた）は、変わる間の数コマの消えとずれが
@@ -695,7 +723,7 @@ class DockService : Service() {
         val p = stageParams()
         barParams = p
         stage = true
-        maskWindowSwap(v)
+        if (swapNeedsMask(v)) maskWindowSwap(v)
         update(v, p)
         v.invalidate()
     }
@@ -706,7 +734,7 @@ class DockService : Service() {
         val p = normalParams(v)
         barParams = p
         stage = false
-        maskWindowSwap(v)
+        if (swapNeedsMask(v)) maskWindowSwap(v)
         update(v, p)
         v.invalidate()
     }
@@ -1117,10 +1145,11 @@ class DockService : Service() {
             Mode.MOVE_BAR -> {
                 val screen = screenSize()
                 if (b.receptacleHot) {
-                    // 編集の受け皿で放した → 位置は元のまま、編集モードへ
+                    // 編集の受け皿で放した → 編集モードへ。2.2.26（057）：バーは離した所に置く（2.2.25 までは掴む前の場所へ戻していた）
                     editMode = true
                     buzzLight()
-                } else {
+                }
+                run {
                     val before = prefs.snapEdge
                     // 2.2.18（046）：離した時の見た目（折れの割合・位置）。組み直した後、そこから貼り付けていく
                     val fromFold = if (b.press and BarView.alongWalls(b.orient) != 0) b.foldAlong else 0f
@@ -1132,12 +1161,12 @@ class DockService : Service() {
                     if (rotated) {
                         // 向きを替えた：出せる側も変わるので受け皿を決め直し、新しい所にすっと出す（縦／横のボタンと同じ）
                         editSide = SIDE_NONE
-                        // v2.2.10（034）：形は前の向きの形から新しい向きの形へ一度に替わる（縦の弧と横の弧は間の形を
-                        // 作れない）。替わった形はその場で一瞬消してから TURN_FADE_IN_MS ですっと出す（形が跳ねて見えないように）
-                        b.hideWhileWindowChanges(0L, TURN_FADE_IN_MS)
+                        // 2.2.26（057）：替わった後の形は、動かしている間にもう見せている（showTurn）ので、離した時は消さずにそのまま
+                        // （2.2.10〜2.2.25 は、離した時に初めて形が替わるので、一瞬消してから TURN_FADE_IN_MS で出していた）。
+                        // 振動も、替わった形を見せ始めた時に済ませている
                         if (editMode) { hidePanel(); panelFadeIn = true }
                     }
-                    if (rotated || prefs.snapEdge and before.inv() != 0) buzzLight()
+                    if (!rotated && prefs.snapEdge and before.inv() != 0) buzzLight()
                     if (!rotated && prefs.snapEdge != 0) {
                         // 2.2.18（046）：吸着した → 一度に揃えず、触れた所から STICK_HOLD_MS で壁に貼り付けていく。
                         // 編集中でない時は、貼り付けている間だけ画面いっぱいの窓のままにする（帯だけの窓だと途中の形が切れる）
@@ -1285,9 +1314,7 @@ class DockService : Service() {
         startLiftL = b.liftLeft
         startLiftR = b.liftRight
         moveTouch = prefs.snapEdge
-        startDepthX = b.pressDepthX
-        startDepthB = b.pressDepthB
-        startFold = b.foldAlong
+        turnPending = false
         freeLiftL = prefs.liftLDp * dp
         freeLiftR = prefs.liftRDp * dp
         moveAx0 = b.ax
@@ -1358,26 +1385,17 @@ class DockService : Service() {
      * settleMove で 1 回だけ決める。
      * v2.2.8（030・031）：沿う壁（縦置きは左右、横置きは下）は、押し込むほど「壁に沿う範囲」が広がり、FOLD_FULL_DP
      * 押し込むと帯全体が壁に沿ってまっすぐになる（そこでバーが止まる）。角で一緒に付く壁は今まで通り深さで、FOLD_MAX_DP まで。
+     * 2.2.26（057）：角の折れは沿う壁に付けている時だけ。沿う壁に付けずに沿わない壁へ寄せ切った時は、離せば向きが替わるので、
+     * 替わった後の形で見せる（showTurn）。
      */
     private fun moveBar(b: BarView, rawX: Float, rawY: Float) {
+        // 2.2.26（057）：編集の受け皿（丸）の上でも、バーは指に付いたまま動かす（v2.2〜2.2.25 は、丸の当たりに入った瞬間に
+        // 掴む前の場所・向きへ戻して見せていて、バーが元の場所へ跳んで見えた）。丸は光らせて、バーの上に描く（BarView）
         val rec = b.receptacle
         val hot = rec != null && hypot(rawX - rec.centerX(), rawY - rec.centerY()) <= rec.width() / 2f + 14 * dp
         if (hot != b.receptacleHot) {
             b.receptacleHot = hot
             if (hot) buzzLight()
-        }
-        if (hot) {
-            // 受け皿の上では、バーは元の場所・元の向きに戻して見せる（放しても動かない）
-            b.orient = startOrient
-            b.press = prefs.snapEdge
-            b.foldAlong = startFold
-            b.pressDepthX = startDepthX
-            b.pressDepthB = startDepthB
-            b.configure(startLen, startLiftL, startLiftR)
-            b.glideTo(startAx, startAy)
-            moveTouch = prefs.snapEdge
-            b.invalidate()
-            return
         }
         val screen = screenSize()
         var x = moveAx0 + rawX - downRawX
@@ -1395,11 +1413,13 @@ class DockService : Service() {
         // 開く側は離した後の組み直し（orientFor：付けた壁、無ければ真ん中の点が左右どちらの半分か）で決まる。
         // （v2.2.8〜2.2.13 は、動かしている途中で真ん中を越えた時に開いた側を替えていた）
         // 壁との距離は、保存してある曲げの形（押し当てない形）の外枠で測る
+        // 2.2.26（057）：向きが替わった後の形で見せていた時は、掴んだ時の向きの形に戻してから測る
+        b.orient = startOrient
+        b.alongRoom = alongRoom(screen)
         b.press = 0
         b.configure(startLen, freeLiftL, freeLiftR)
         b.bounds(box)
         val ins = wallInsets()
-        b.alongRoom = alongRoom(screen)
         val along = BarView.alongWalls(b.orient)
         var touch = 0
         fun alignTo(t: Int) {
@@ -1421,27 +1441,34 @@ class DockService : Service() {
             b.press = touch
             b.foldAlong = min(1f, over / (FOLD_FULL_DP * dp))
             alignTo(touch)
-        }
-        // 角で一緒に付く壁（縦置きの下、横置きの左右）：沿う壁で折った後の形から測り、押し込んだ深さの分だけ折る（FOLD_MAX_DP まで）
-        val maxD = FOLD_MAX_DP * dp
-        if (along == Prefs.SNAP_BOTTOM) {
-            val cL = ins.left - box.left - x
-            val cR = x - (screen.x - ins.right - box.right)
-            val c = if (cL > 0f) Prefs.SNAP_LEFT else if (cR > 0f) Prefs.SNAP_RIGHT else 0
-            if (c != 0) {
-                touch = touch or c
-                b.press = touch
-                b.pressDepthX = min(if (c == Prefs.SNAP_LEFT) cL else cR, maxD)
-                alignTo(touch)
+            // 角で一緒に付く壁（縦置きの下、横置きの左右）：沿う壁で折った後の形から測り、押し込んだ深さの分だけ折る（FOLD_MAX_DP まで）
+            val maxD = FOLD_MAX_DP * dp
+            if (along == Prefs.SNAP_BOTTOM) {
+                val cL = ins.left - box.left - x
+                val cR = x - (screen.x - ins.right - box.right)
+                val c = if (cL > 0f) Prefs.SNAP_LEFT else if (cR > 0f) Prefs.SNAP_RIGHT else 0
+                if (c != 0) {
+                    touch = touch or c
+                    b.press = touch
+                    b.pressDepthX = min(if (c == Prefs.SNAP_LEFT) cL else cR, maxD)
+                    alignTo(touch)
+                }
+            } else {
+                val cB = y - (screen.y - ins.bottom - box.bottom)
+                if (cB > 0f) {
+                    touch = touch or Prefs.SNAP_BOTTOM
+                    b.press = touch
+                    b.pressDepthB = min(cB, maxD)
+                    alignTo(touch)
+                }
             }
-        } else {
-            val cB = y - (screen.y - ins.bottom - box.bottom)
-            if (cB > 0f) {
-                touch = touch or Prefs.SNAP_BOTTOM
-                b.press = touch
-                b.pressDepthB = min(cB, maxD)
-                alignTo(touch)
-            }
+            turnPending = false
+        } else if (showTurn(b, screen, ins, x, y)) {
+            // 2.2.26（057）：沿う壁に付けずに、沿わない壁へ寄せ切った → 離せば向きが替わるので、替わった後の形で見せる。
+            // （2.2.25 までは、角の壁として深さで折って見せ（FOLD_MAX_DP で止まる）、離すと別の向きの形に替わっていた）
+            moveTouch = 0
+            b.invalidate()
+            return
         }
         x = clampX(x, screen)
         y = clampY(y, screen)
@@ -1454,16 +1481,129 @@ class DockService : Service() {
     }
 
     /**
+     * 2.2.26（057）：沿う壁に付けていない時、沿わない壁（横置きは左右、縦置きは上下）までの距離を測り、ALIGN_DP 以下なら
+     * 離した時に向きが替わる。その時は、替わった後の形（034：向きごとに覚えた形）を、離した後の組み直し（rebuild）と同じ
+     * 決め方で、その壁に付けて見せる（046：横置きなら帯の外側の縁、縦置きなら帯の下・上の縁から伸ばす）。
+     * 一度見せたら、壁から TURN_KEEP_DP 離れるまで続ける（境目で形が行ったり来たりしないように）。
+     * (x, y) は掴んだ時の向きの形（押し当てない形、box はその外枠）で、指に付いて動く真ん中の点。見せたら true。
+     */
+    private fun showTurn(b: BarView, screen: Point, ins: android.graphics.Rect, x: Float, y: Float): Boolean {
+        val reach = (ALIGN_DP + if (turnPending) TURN_KEEP_DP else 0) * dp
+        val vertical = prefs.vertical
+        val toVertical = !vertical
+        val wall: Int
+        if (!vertical) {
+            val gL = x + box.left - ins.left
+            val gR = screen.x - ins.right - (x + box.right)
+            wall = when {
+                gL <= reach && gL <= gR -> Prefs.SNAP_LEFT
+                gR <= reach -> Prefs.SNAP_RIGHT
+                else -> -1
+            }
+        } else {
+            val gB = screen.y - ins.bottom - (y + box.bottom)
+            val gT = y + box.top
+            wall = when {
+                gB <= reach && gB <= gT -> Prefs.SNAP_BOTTOM
+                gT <= reach -> 0
+                else -> -1
+            }
+        }
+        if (wall < 0) { turnPending = false; return false }
+        // 2.2.30（063）：寄せ切った先へさらに押し込んだ分（掴んだ時の向きの形の外枠が壁を越えた分）。替わった後の形の沿う割合を、
+        // 見せ始めた FOLD_SNAP から押し込んだ分だけ広げ、FOLD_FULL_DP で 1（まっすぐ）にする（2.2.26〜2.2.29 は FOLD_SNAP の
+        // ままで、押し込んでも折れが進まず、離して掴み直すまで止まって見えた）。上の壁は沿う壁ではないので押し込まない
+        val pushed = when (wall) {
+            Prefs.SNAP_LEFT -> ins.left - (x + box.left)
+            Prefs.SNAP_RIGHT -> x + box.right - (screen.x - ins.right)
+            Prefs.SNAP_BOTTOM -> y + box.bottom - (screen.y - ins.bottom)
+            else -> 0f
+        }
+        val turnFold = BarView.FOLD_SNAP + (1f - BarView.FOLD_SNAP) * (pushed / (FOLD_FULL_DP * dp)).coerceIn(0f, 1f)
+        // 替わる前の形の、画面に収めた所（離した時の settleMove が測っていた所と同じ）
+        val bx = clampX(x, screen)
+        val by = clampY(y, screen)
+        turnCx = bx + box.centerX()
+        turnCy = by + box.centerY()
+        // どちらの縁から伸ばすか（046）は、見せ始めた時に決めて、見せている間は替えない（画面の真ん中を越えるたびに
+        // 伸ばす縁が替わると、見せている形が上下・左右に跳ぶ）
+        if (!turnPending || wall != turnWall) {
+            turnAnchorP = if (toVertical) {
+                if (turnCy >= screen.y / 2f) TURN_BOTTOM else TURN_TOP
+            } else {
+                if (turnCx < screen.x / 2f) TURN_LEFT else TURN_RIGHT
+            }
+        }
+        turnAtP = when (turnAnchorP) {
+            TURN_BOTTOM -> by + box.bottom
+            TURN_TOP -> by + box.top
+            TURN_LEFT -> bx + box.left
+            else -> bx + box.right
+        }
+        if (!turnPending) buzzLight()
+        turnPending = true
+        turnToVertical = toVertical
+        turnWall = wall
+        // 替わった後の形と置き場所（rebuild と同じ決め方）
+        val shape = prefs.shapeFor(toVertical, roomDp(screen, toVertical))
+        b.orient = when {
+            !toVertical -> BarView.ORIENT_H
+            wall == Prefs.SNAP_LEFT -> BarView.ORIENT_VL
+            else -> BarView.ORIENT_VR
+        }
+        b.press = wall
+        b.foldAlong = turnFold
+        b.alongRoom = alongRoom(screen, toVertical)
+        b.configure(bandWidth(screen, b.items.size, toVertical, shape[0]), shape[1] * dp, shape[2] * dp)
+        b.bounds(box)
+        val ax0 = if (toVertical) (if (wall == Prefs.SNAP_LEFT) 0f else screen.x.toFloat()) else turnCx
+        val ay0 = if (toVertical) turnCy else if (wall == Prefs.SNAP_BOTTOM) screen.y.toFloat() else 0f
+        snapAnchor(wall, ax0, ay0, screen, pt)
+        when (turnAnchorP) {
+            TURN_BOTTOM -> pt[1] = turnAtP - box.bottom
+            TURN_TOP -> pt[1] = turnAtP - box.top
+            TURN_LEFT -> pt[0] = turnAtP - box.left
+            TURN_RIGHT -> pt[0] = turnAtP - box.right
+        }
+        b.ax = clampX(pt[0], screen)
+        b.ay = clampY(pt[1], screen)
+        return true
+    }
+
+    /**
      * 離した時の吸着と向き揃え（v2.2.6・023）。離した瞬間に 1 回だけ決める。
      * - 壁までの距離（押し当てない形の外枠から）が RELEASE_SNAP_DP 以下（押し込んでいる時を含む）の壁を「付けた壁」とする
      * - 横置きで左右の壁だけ、縦置きで上下の壁だけに付けた → その壁に合わせた向き（左右は縦、上下は横）に替えて吸着させる。
-     *   ただし向きを替えるのは、壁までの距離が ALIGN_DP 以下の時だけ（018 の早すぎる吸着を繰り返さないよう、ぎりぎりまで寄せた時だけ）
+     *   ただし向きを替えるのは、壁までの距離が ALIGN_DP 以下の時だけ（018 の早すぎる吸着を繰り返さないよう、ぎりぎりまで寄せた時だけ）。
+     *   2.2.26（057）：この判定は動かしている間に showTurn が行い、替わった後の形で見せる。離した時は、見せていた時だけ替える
      * - それ以外は、付けた壁に今の向きのまま吸着させる（上の壁は吸着しない）。どの壁にも付けていなければ、離した所に置く
      * 押し込んで離した時は、その深さ（RELEASE の時の折れ）を覚える。少し手前で離して吸着した時は既定の深さ（PRESS_DP）
      * v2.2.8（030・031）：沿う壁は深さではなく沿う割合を覚える（Prefs.foldPct）。吸着しただけなら FOLD_SNAP（帯の半分が
      * 壁に沿う）、押し込んで離せば離した時の割合、押し切れば 1（全体がまっすぐ）。離した時の形がそのまま残る
      */
     private fun settleMove(b: BarView, screen: Point): Boolean {
+        if (turnPending) {
+            // 2.2.26（057）：動かしている間に向きが替わった後の形で見せていた（showTurn）→ 見せていた形・置き場所のまま決める。
+            // 横置きを左右の壁へ寄せ切った → 縦にしてその壁に付ける。縦置きを上下の壁へ寄せ切った → 横にして、下の壁なら
+            // 下に付け、上の壁なら上の端に置く（上は吸着しない）。
+            // v2.2.10（034）：長さと曲げは向きごとに覚える。2.2.18（046）：壁に触れた端の所から伸ばす（turnAnchor・turnAt）。
+            // （2.2.25 までは、ここで壁までの距離を測り直して決めていて、動かしている間の見た目（角の折れ）と食い違っていた）
+            turnPending = false
+            prefs.turnShape(turnToVertical, roomDp(screen, turnToVertical))
+            turnAnchor = turnAnchorP
+            turnAt = turnAtP
+            prefs.snapEdge = turnWall
+            if (turnToVertical) {
+                prefs.posCx = if (turnWall == Prefs.SNAP_LEFT) 0f else 1f
+                prefs.posCy = turnCy / screen.y
+            } else {
+                prefs.posCx = turnCx / screen.x
+                prefs.posCy = if (turnWall == Prefs.SNAP_BOTTOM) 1f else 0f
+            }
+            // 2.2.30（063）：押し込んで見せていた沿う割合のまま覚える（押し込まずに離せば FOLD_SNAP）
+            if (turnWall != 0) prefs.foldPct = (max(BarView.FOLD_SNAP, b.foldAlong) * 100f).roundToInt()
+            return true
+        }
         val alongW = BarView.alongWalls(b.orient)
         val dragFold = if (moveTouch and alongW != 0) b.foldAlong else 0f
         val pushedX = if (moveTouch and (Prefs.SNAP_LEFT or Prefs.SNAP_RIGHT) and alongW.inv() != 0) b.pressDepthX else 0f
@@ -1479,51 +1619,15 @@ class DockService : Service() {
         val gL = b.ax + box.left - ins.left
         val gR = screen.x - ins.right - (b.ax + box.right)
         val gB = screen.y - ins.bottom - (b.ay + box.bottom)
-        val gT = b.ay + box.top
         val snapReach = RELEASE_SNAP_DP * dp
-        val alignReach = ALIGN_DP * dp
         var near = 0
         if (gL <= snapReach && gL <= gR) near = Prefs.SNAP_LEFT
         else if (gR <= snapReach) near = Prefs.SNAP_RIGHT
         if (gB <= snapReach) near = near or Prefs.SNAP_BOTTOM
-        val cx = b.ax + box.centerX()
-        val cy = b.ay + box.centerY()
         val vertical = prefs.vertical
         val sides = Prefs.SNAP_LEFT or Prefs.SNAP_RIGHT
         // 今の向きで沿う壁（縦置きは左右、横置きは下）に付けているか
         val along = if (vertical) near and sides else near and Prefs.SNAP_BOTTOM
-        val crossH = !vertical && along == 0 && (near and sides) != 0 && min(gL, gR) <= alignReach
-        val crossV = vertical && along == 0 && (((near and Prefs.SNAP_BOTTOM) != 0 && gB <= alignReach) || gT <= alignReach)
-        if (crossH) {
-            // 横置きを左右の壁へ寄せ切った → 縦にして、その壁に付ける（高さは離した所のまま）
-            val left = near and Prefs.SNAP_LEFT != 0
-            // v2.2.10（034）：長さと曲げは向きごとに覚える（縦置きの形に戻す。初めてならまっすぐ）
-            prefs.turnShape(true, roomDp(screen, toVertical = true))
-            // 2.2.18（046）：壁に触れた端の所から壁に沿って貼り付く。縦にしたバーは、横置きの時の帯の下の縁（画面の
-            // 下半分で離した時。上半分なら上の縁）から画面の内側へ伸ばす（真ん中の点の高さに置くと、端が一度に上へ跳んでいた）
-            turnAnchor = if (cy >= screen.y / 2f) TURN_BOTTOM else TURN_TOP
-            turnAt = if (turnAnchor == TURN_BOTTOM) b.ay + box.bottom else b.ay + box.top
-            prefs.snapEdge = if (left) Prefs.SNAP_LEFT else Prefs.SNAP_RIGHT
-            prefs.posCx = if (left) 0f else 1f
-            prefs.posCy = cy / screen.y
-            prefs.foldPct = (BarView.FOLD_SNAP * 100).roundToInt()
-            return true
-        }
-        if (crossV) {
-            // 縦置きを上下の壁へ寄せ切った → 横にする。下の壁なら下に付け、上の壁なら上の端に置く（上は吸着しない）
-            val bottom = gB <= alignReach && (near and Prefs.SNAP_BOTTOM) != 0
-            // v2.2.10（034）：長さと曲げは向きごとに覚える（横置きの形に戻す。初めてならまっすぐ）
-            prefs.turnShape(false, roomDp(screen, toVertical = false))
-            // 2.2.18（046）：壁に触れた端の所から貼り付く。横にしたバーは、縦置きの時の帯の外側の縁（左半分なら左の縁、
-            // 右半分なら右の縁）から画面の内側へ伸ばす
-            turnAnchor = if (cx < screen.x / 2f) TURN_LEFT else TURN_RIGHT
-            turnAt = if (turnAnchor == TURN_LEFT) b.ax + box.left else b.ax + box.right
-            prefs.snapEdge = if (bottom) Prefs.SNAP_BOTTOM else 0
-            prefs.posCx = cx / screen.x
-            prefs.posCy = if (bottom) 1f else 0f
-            if (bottom) prefs.foldPct = (BarView.FOLD_SNAP * 100).roundToInt()
-            return true
-        }
         // 今の向きのまま。横置きの左右・縦置きの下は、沿う壁と一緒に付けた時（角）だけ
         var snap = along
         if (along != 0) snap = snap or (near and if (vertical) Prefs.SNAP_BOTTOM else sides)
@@ -1933,6 +2037,11 @@ class DockService : Service() {
          */
         private const val RELEASE_SNAP_DP = 4
         private const val ALIGN_DP = 4
+        /**
+         * 2.2.26（057）：動かしている間に向きが替わった後の形を見せ始めたら、沿わない壁から ALIGN_DP＋これだけ離れるまで
+         * 見せ続ける（境目で指が細かく揺れても、形が行ったり来たりしないように）。離した時は、見せていれば向きを替える
+         */
+        private const val TURN_KEEP_DP = 16
         /** 角で一緒に付く壁（縦置きの下、横置きの左右）へ押し込んだ時に折る深さの上限（dp）。これより押し込むとバーが止まる。 */
         private const val FOLD_MAX_DP = 48
         /**
