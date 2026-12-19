@@ -64,8 +64,8 @@ Android の画面に浮かぶ、アプリ切り替えのバー。バーを指で
 - このリポジトリの **Releases** から APK を落とし、端末で開きます。ブラウザやファイルアプリからのインストールを許可するよう求められます
 - 各リリースに APK の SHA-256 を載せています。ファイルの確認に使えます
 - **公式の入手元はこのリポジトリの Releases（https://github.com/otoritan-dev/tracedock/releases）です。** 人から APK を受け取った場合（DM など）は、リリースノートの SHA-256 と全桁一致するか確かめてから入れてください
-  - Windows（PowerShell）: `Get-FileHash .\tracedock-v2.2.23.apk -Algorithm SHA256`
-  - Mac・Linux: `shasum -a 256 tracedock-v2.2.23.apk`
+  - Windows（PowerShell）: `Get-FileHash .\tracedock-v2.2.24.apk -Algorithm SHA256`
+  - Mac・Linux: `shasum -a 256 tracedock-v2.2.24.apk`
   - スマホだけのとき：スマホのブラウザで Releases のページを開き、そこから直接ダウンロードしてください
 - リリースの APK は、タグから GitHub Actions がビルドして署名しています。署名の証明書の SHA-256：
   `3D:08:B6:31:5F:66:C8:6D:23:D6:0A:CB:57:D1:C5:58:E9:1E:6B:A8:E9:C6:11:1A:D2:04:5C:46:68:CC:0C:06`
