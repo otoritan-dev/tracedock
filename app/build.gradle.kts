@@ -48,7 +48,7 @@ android {
 dependencies {
     // B2：QR の生成と読み取り（純粋な Java。権限を足さない）
     // Maven Central の core-3.5.3（Apache-2.0）
-    implementation("com.google.zxing:core:3.5.3")
+    implementation("com.google.zxing:core:3.5.4")
     // B3：運転中ロック（Activity Recognition Transition API。Google Play 開発者サービス経由）
     implementation("com.google.android.gms:play-services-location:21.3.0")
 }
