@@ -227,6 +227,9 @@
     <string name="set_sec_color">Color de la barra</string>
     <string name="set_color">Color dentro de la barra</string>
     <string name="set_color_sub">Por defecto, azul marino translúcido. Toca una muestra y cambia el ejemplo de arriba</string>
+    <string name="set_glass">Efecto cristal</string>
+    <string name="set_glass_sub">El color elegido como cristal esmerilado: lo de detrás se ve desenfocado y el borde es una línea de luz fina</string>
+    <string name="set_glass_noblur">Este dispositivo no puede desenfocar, así que el cristal se muestra con un tinte suave y una línea de luz en el borde</string>
     <string name="set_sec_fade">En reposo</string>
     <string name="set_fade">Atenuar tras</string>
     <string name="set_fade_off">Nunca</string>
@@ -383,4 +386,17 @@
     <string name="reset_all_title">¿Restablecer la configuración?</string>
     <string name="reset_all_body">El tamaño, el color, el tacto, la posición, la forma y demás ajustes vuelven al estado de la instalación. Se conservan tus apps y su orden, los ajustes de posición y el idioma.</string>
     <string name="reset_all_ok">Restablecer</string>
+    <!-- 2.2.34（056）：プレビューモード -->
+    <string name="preview_title">Vista de prueba</string>
+    <string name="preview_sub">Prueba la barra tal como es mientras ajustas todos los ajustes</string>
+    <string name="pv_lead">Son los mismos ajustes que en Ajustes: cámbialos aquí o allí, el valor es el mismo.</string>
+    <string name="pv_hint">Es una prueba, así que no se abre ninguna app.</string>
+    <string name="pv_open">Aquí se abriría «%s» (es una prueba, no se abre)</string>
+    <string name="pv_passed">«%s» se habría abierto al pasar el dedo (es una prueba)</string>
+    <string name="pv_centered">«%s» se movió al centro. Tócala otra vez, o desliza y suelta, para abrirla</string>
+    <string name="pv_cancel">Soltaste fuera de la barra, así que no se abre nada</string>
+    <string name="pv_nothing">Aquí no hay ninguna app que abrir</string>
+    <string name="pv_short">Toque demasiado corto: no cuenta como toque (modo lluvia/guantes)</string>
+    <string name="pv_grab">Para agarrar y mover la barra, o cambiar su longitud y curva, usa la barra real de la pantalla</string>
+    <string name="pv_more_sub">Solución de problemas, acerca de la app y más</string>
 </resources>

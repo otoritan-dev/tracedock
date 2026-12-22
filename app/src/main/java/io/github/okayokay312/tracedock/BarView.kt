@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.DashPathEffect
+import android.graphics.LinearGradient
 import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Path
@@ -36,6 +37,8 @@ import kotlin.math.sin
  *   （左の辺寄りは開いた側が右、右の辺寄りは鏡写しにして開いた側が左。どちらも上から下へ並ぶ）。アイコンと字は回さない
  * - 中心の丸（取っ手）。上下（縦置きは左右）に引くと、両端を止めたまま中心が持ち上がって弧になる
  * - 使っていない時に薄くする（faded）、枠内の色（bandRgb）、壁にくっついた時のぷるんとした揺れ（bump）
+ * - 2.2.33（068）：枠の色のガラス版（glass）。選んだ色の薄い塗り＋上から差す淡い光＋縁の細い光の線。後ろのぼかしは
+ *   バーの窓では掛けられない（窓の中だけ描く）ので、DockService が帯の下に置くぼかしの窓（GlassBackdrop）が受け持つ
  *
  * v2.2.1：
  * - 編集に入った直後、アイコンが 1 つ持ち上がって隣と入れ替わり、また戻る見本（playReorderDemo）。1 つずつ掴めることの手がかり
@@ -110,6 +113,16 @@ class BarView(context: Context) : View(context) {
     /** 枠内の色（不透明度は opacityPct）。 */
     var bandRgb = BandColors.ALL[0]
         set(v) { field = v; invalidate() }
+    /** 2.2.33（068）：枠の色のガラス版（薄い塗り＋光の縁）。べた塗りの時は false。 */
+    var glass = false
+        set(v) { if (field != v) { field = v; glassLevel = -1f; invalidate() } }
+    /**
+     * ガラス版で、帯の見え方の濃さ（薄くした分・窓を変える間の隠しを掛けた 0〜1）が変わった時に呼ぶ。
+     * 後ろのぼかしの窓を同じだけ薄くするため（DockService）。
+     */
+    var onGlassLevel: ((Float) -> Unit)? = null
+    private var glassLevel = -1f
+    private var drawReveal = 1f
     /** ボタンの大きさ（設定値）と間隔。px。 */
     var buttonPx = 52f
         set(v) { if (field != v) { field = v; dirty = true } }
@@ -126,6 +139,11 @@ class BarView(context: Context) : View(context) {
     var preview = false
     /** 見本を縮めずに実寸で描く（設定画面：横にずらして見る）。 */
     var previewNatural = false
+    /**
+     * 2.2.34（056）：プレビューモードの固定のバー。見本のまま指で試せるよう、描いた位置（この View の中の真ん中の点）を
+     * ax・ay に入れる（触れた点は View の中の座標で projectRaw へ渡す）。
+     */
+    var previewTouch = false
 
     /** 向き：ORIENT_H 横／ORIENT_VL 縦・開いた側が右（左の辺寄り）／ORIENT_VR 縦・開いた側が左（右の辺寄り）。 */
     var orient = ORIENT_H
@@ -1497,6 +1515,7 @@ class BarView(context: Context) : View(context) {
         if (preview) {
             tx = width / 2f - box.centerX()
             ty = height / 2f - box.centerY()
+            if (previewTouch) { ax = tx; ay = ty }
         } else {
             getLocationOnScreen(loc)
             tx = ax + glideX - loc[0]
@@ -1507,8 +1526,9 @@ class BarView(context: Context) : View(context) {
         if (revealAt != 0L) {
             reveal = ((now - revealAt).toFloat() / revealMs).coerceIn(0f, 1f)
             if (reveal >= 1f) revealAt = 0L else animating = true
-            if (reveal <= 0f) { postInvalidateOnAnimation(); return }
+            if (reveal <= 0f) { reportGlass(0f); postInvalidateOnAnimation(); return }
         }
+        drawReveal = reveal
         val layer = if (reveal < 1f) canvas.saveLayerAlpha(null, (reveal * 255).toInt()) else -1
         // 2.2.26（057）：受け皿の上でもバーは指に付いたまま動くので、光っている間（指が丸の上）は丸をバーの上に描く
         receptacle?.let { if (!preview && !receptacleHot) drawReceptacle(canvas, it, loc) }
@@ -1554,7 +1574,7 @@ class BarView(context: Context) : View(context) {
             reachEdge.pathEffect = DashPathEffect(floatArrayOf(6 * dp, 4 * dp), 0f)
             canvas.drawPath(reachPath, reachEdge)
         }
-        canvas.drawPath(bandFillS, bandPaint)
+        if (glass) drawGlass(canvas, a, mul) else canvas.drawPath(bandFillS, bandPaint)
         if (grabbed) {
             // v2.2.4（014）：掴んだ合図の縁も白（青く囲わない）
             strokePaint.color = Color.argb(235, 255, 255, 255)
@@ -1693,6 +1713,66 @@ class BarView(context: Context) : View(context) {
         }
     }
 
+    /**
+     * 2.2.33（068）：ガラス版の帯。iPhone のウィジェットのすりガラスにならい、
+     * - 塗り：選んだ色を、べた塗りの GLASS_TINT の濃さで（「背景の濃さ」の目盛りはそのまま効く）
+     * - 上から差す淡い光：帯の上側を白く少し明るく、下へ向かって消える
+     * - 縁：濃い線ではなく、細い白い光の線（上ほど明るい）。帯の内側に引く
+     * 後ろのぼかしは窓の外（GlassBackdrop）。ぼかせない端末・ぼかしを止めている間も、この 3 つだけで見えるようにしてある
+     */
+    private fun drawGlass(canvas: Canvas, a: Int, mul: Float) {
+        bandPaint.alpha = (a * GLASS_TINT).toInt()
+        canvas.drawPath(bandFillS, bandPaint)
+        bandFillS.computeBounds(glassBox, true)
+        if (glassTop != glassBox.top || glassBottom != glassBox.bottom) {
+            glassTop = glassBox.top
+            glassBottom = glassBox.bottom
+            val mid = glassTop + (glassBottom - glassTop) * 0.6f
+            glassSheen.shader = LinearGradient(0f, glassTop, 0f, mid, Color.argb(255, 255, 255, 255), Color.argb(0, 255, 255, 255), Shader.TileMode.CLAMP)
+            glassRim.shader = LinearGradient(0f, glassTop, 0f, glassBottom, Color.argb(255, 255, 255, 255), Color.argb(110, 255, 255, 255), Shader.TileMode.CLAMP)
+        }
+        glassSheen.alpha = (GLASS_SHEEN_ALPHA * mul).toInt()
+        canvas.drawPath(bandFillS, glassSheen)
+        canvas.save()
+        canvas.clipPath(bandFillS)
+        glassRim.alpha = (GLASS_RIM_ALPHA * mul).toInt()
+        glassRim.strokeWidth = GLASS_RIM_DP * dp * 2 // 半分は帯の外（切る）なので、内側に GLASS_RIM_DP
+        canvas.drawPath(bandFillS, glassRim)
+        canvas.restore()
+        reportGlass(mul * drawReveal)
+    }
+
+    private fun reportGlass(level: Float) {
+        if (!glass || preview) return
+        if (abs(level - glassLevel) < 0.02f && !(level != glassLevel && (level <= 0f || level >= 1f))) return
+        glassLevel = level
+        onGlassLevel?.invoke(level)
+    }
+
+    /** ガラス版の後ろのぼかしの濃さ（0〜1）。まだ描いていなければ 1。 */
+    val glassShown get() = if (glassLevel < 0f) 1f else glassLevel
+
+    /**
+     * 2.2.33（068）：後ろをぼかす範囲（画面の座標）。帯がまっすぐな時だけ true（窓の背景ぼかしは角の丸い長方形しか
+     * 切り抜けないので、曲げた帯・壁で折った帯では帯の外までぼけてしまう。その時は塗りと光の縁だけ）。
+     */
+    fun glassRect(out: RectF): Boolean {
+        ensure()
+        bandFillS.computeBounds(out, true)
+        if (out.isEmpty || min(out.width(), out.height()) > bandH + 1.5f) return false
+        out.offset(ax, ay)
+        return true
+    }
+
+    private val glassBox = RectF()
+    private var glassTop = Float.NaN
+    private var glassBottom = Float.NaN
+    private val glassSheen = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val glassRim = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeJoin = Paint.Join.ROUND
+    }
+
     /** 編集の受け皿：移動中だけ。指が乗ると色が変わって大きくなる。 */
     private fun drawReceptacle(canvas: Canvas, r: RectF, loc: IntArray) {
         val cx = r.centerX() - loc[0]
@@ -1801,6 +1881,11 @@ class BarView(context: Context) : View(context) {
 
     companion object {
         const val MIN_ICON_DP = 28
+        /** 2.2.33（068）：ガラス版の塗りの濃さ（べた塗りの何倍か）・上の光・縁の光の濃さ（0〜255）・縁の太さ（dp）。 */
+        private const val GLASS_TINT = 0.55f
+        private const val GLASS_SHEEN_ALPHA = 60
+        private const val GLASS_RIM_ALPHA = 170
+        private const val GLASS_RIM_DP = 1.2f
         /** アイコンの角の丸（四角の半分の大きさに対する割合）。0 で真四角、1 で丸。収まりは四角寄りで見る（v2.2.7・024）。 */
         private const val ICON_CORNER = 0.4f
         /** アイコンと帯の縁の間に必ず残す余白（dp）。 */

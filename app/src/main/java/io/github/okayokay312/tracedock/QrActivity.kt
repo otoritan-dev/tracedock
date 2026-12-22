@@ -208,6 +208,7 @@ object Previews {
         v.gapPx = gap * d
         v.opacityPct = if (natural) op else maxOf(op, 55)
         v.bandRgb = BandColors.of(color)
+        v.glass = s?.glass ?: prefs!!.bandGlass
         v.addLabel = c.getString(R.string.add)
         val pm = c.packageManager
         val shown: List<String?> = if (count > 0) List(count) { ids.getOrNull(it) } else ids

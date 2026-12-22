@@ -21,7 +21,7 @@ import android.widget.Toast
  * - 登録したアプリ：10 枠をアイコンで。押すと選ぶ画面（続けて登録できる）。「並べ替え・外す」はバーの編集モードへ（アプリ画面からの編集の入口）
  * - 初期設定の進み具合（済んでいれば小さく）
  * - 使い方：なぞる・掴む・放す
- * - 設定・QR・タイルへの入口
+ * - プレビュー（2.2.34・056）・設定・QR・タイルへの入口
  * - 配置プリセット 3 枠（2.2.32・067：設定の奥から移した）
  */
 class MainActivity : Activity() {
@@ -325,6 +325,11 @@ class MainActivity : Activity() {
 
     private fun links() {
         val card = kit.card(8f)
+        // 2.2.34（056）：プレビュー（見て学ぶ「使い方」と、細部を決める「設定」の間。触って調整する）
+        card.addView(kit.row(Glyph.Kind.PREVIEW, Ui.ACCENT, getString(R.string.preview_title), getString(R.string.preview_sub)) {
+            startActivity(Intent(this, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_PAGE, SettingsActivity.PAGE_PREVIEW))
+        })
+        card.addView(kit.divider())
         card.addView(kit.row(Glyph.Kind.GEAR, Ui.ACCENT, getString(R.string.settings_title), getString(R.string.settings_sub)) {
             startActivity(Intent(this, SettingsActivity::class.java))
         })

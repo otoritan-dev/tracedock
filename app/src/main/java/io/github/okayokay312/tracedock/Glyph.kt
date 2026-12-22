@@ -24,7 +24,7 @@ class Glyph(
         PLAY, STOP, EDIT, GRID, GEAR, VIBRATE, RELEASE, PASS, SIZE, SPACING, OPACITY, MOVE, LENGTH, CURVE,
         GLOVE, CAR, QR, CAMERA, IMAGE, GLOBE, TILE, PREVIEW, TORCH, WIFI, VOLUME, INTERNET, CHECK, PLUS, TRASH,
         LOCK, BATTERY, LAYERS, BELL, POWER, HAND, INFO, SHARE, RESET, CHEVRON, SHIELD, CLOSE, HOURGLASS, SWIPE,
-        ROTATE, PALETTE, FADE, ARCH, MAGNET, HOME,
+        ROTATE, PALETTE, FADE, ARCH, MAGNET, HOME, GLASS,
     }
 
     private val st = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -274,6 +274,15 @@ class Glyph(
                 p.cubicTo(14f, 21f, 14.5f, 19.5f, 13.5f, 18f); p.cubicTo(12.5f, 16.5f, 13.5f, 15f, 15.5f, 15f)
                 p.cubicTo(19f, 15f, 21f, 13.5f, 21f, 11f); p.cubicTo(21f, 6.5f, 17f, 3f, 12f, 3f); c.drawPath(p, st)
                 circle(c, 7.8f, 11.5f, 1.5f, fill = true); circle(c, 10.5f, 7.3f, 1.5f, fill = true); circle(c, 15.5f, 8f, 1.5f, fill = true)
+            }
+            Kind.GLASS -> { // 2.2.33（068）：薄く透けた帯に、斜めの光の筋 2 本
+                val a = fl.alpha
+                fl.alpha = a / 4
+                rr(c, 2.5f, 6.5f, 21.5f, 17.5f, 5.5f, fill = true)
+                fl.alpha = a
+                rr(c, 2.5f, 6.5f, 21.5f, 17.5f, 5.5f)
+                line(c, 7f, 14.5f, 10.5f, 9.5f)
+                line(c, 10.5f, 14.5f, 12.5f, 11.5f)
             }
             Kind.FADE -> { // 濃い四角から薄い四角へ
                 rr(c, 2.5f, 7.5f, 10.5f, 15.5f, 2f, fill = true)

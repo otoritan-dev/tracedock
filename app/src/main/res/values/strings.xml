@@ -237,6 +237,9 @@
     <string name="set_sec_color">Bar color</string>
     <string name="set_color">Color inside the bar</string>
     <string name="set_color_sub">Default is translucent navy. Tap a swatch and the sample above changes</string>
+    <string name="set_glass">Glass look</string>
+    <string name="set_glass_sub">The chosen color as frosted glass: what\'s behind is blurred and shows through, with a thin line of light on the edge</string>
+    <string name="set_glass_noblur">This device can\'t blur, so the glass look is a light tint with a thin line of light on the edge</string>
     <string name="set_sec_fade">When idle</string>
     <string name="set_fade">Dim after</string>
     <string name="set_fade_off">Never</string>
@@ -393,4 +396,17 @@
     <string name="reset_all_title">Reset settings to default?</string>
     <string name="reset_all_body">Size, color, feel, position, shape and the other settings go back to how they were when installed. Your apps and their order, layout presets and language are kept.</string>
     <string name="reset_all_ok">Reset</string>
+    <!-- 2.2.34（056）：プレビューモード -->
+    <string name="preview_title">Preview</string>
+    <string name="preview_sub">Try the bar as it really is while adjusting every setting</string>
+    <string name="pv_lead">These are the same settings as in Settings — change them here or there, the value is shared.</string>
+    <string name="pv_hint">This is a test, so no app will open.</string>
+    <string name="pv_open">Would open “%s” here (just a try, so it doesn’t)</string>
+    <string name="pv_passed">“%s” would have opened as your finger passed (just a try)</string>
+    <string name="pv_centered">Moved “%s” to the center. Tap it again, or slide and release, to open it</string>
+    <string name="pv_cancel">Released outside the bar, so nothing opens</string>
+    <string name="pv_nothing">There is no app here to open</string>
+    <string name="pv_short">Too short a touch to count as a tap (rain/glove mode)</string>
+    <string name="pv_grab">To grab and move the bar, or change its length and bend, use the real bar on your screen</string>
+    <string name="pv_more_sub">Troubleshooting, about this app, and more</string>
 </resources>

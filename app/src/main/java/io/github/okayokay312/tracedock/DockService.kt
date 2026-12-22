@@ -78,6 +78,16 @@ class DockService : Service() {
 
     private var bar: BarView? = null
     private var barParams: WindowManager.LayoutParams? = null
+    /** 2.2.33（068）：ガラス版の帯の後ろをぼかす窓（Android 12 以降で、OS がぼかしを許している時だけ）。 */
+    private var glassWin: GlassBackdrop? = null
+    private val glassRect = RectF()
+    /** OS が窓をまたぐぼかしを許しているか（省電力などで変わる）。 */
+    private var blurOn = false
+    private val blurListener = java.util.function.Consumer<Boolean> { on ->
+        if (blurOn == on) return@Consumer
+        blurOn = on
+        if (bar != null) rebuild()
+    }
     private var stage = false
     private var panel: TrashPanelView? = null
     private var panelParams: WindowManager.LayoutParams? = null
@@ -217,6 +227,10 @@ class DockService : Service() {
         try {
             contentResolver.registerContentObserver(android.provider.Settings.System.CONTENT_URI, true, brightObserver)
         } catch (_: Exception) {}
+        if (Build.VERSION.SDK_INT >= 31) {
+            blurOn = wm.isCrossWindowBlurEnabled
+            try { wm.addCrossWindowBlurEnabledListener(mainExecutor, blurListener) } catch (_: Exception) {}
+        }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -266,6 +280,7 @@ class DockService : Service() {
         prefs.unlisten(prefListener)
         Toggles.unwatchTorch(torchListener)
         try { contentResolver.unregisterContentObserver(brightObserver) } catch (_: Exception) {}
+        if (Build.VERSION.SDK_INT >= 31) try { wm.removeCrossWindowBlurEnabledListener(blurListener) } catch (_: Exception) {}
         removeAll()
         running = false
         updateTiles()
@@ -350,6 +365,7 @@ class DockService : Service() {
         }
         barParams = p
         stage = editStage()
+        syncGlass()
     }
 
     // ---- 運転中ロック ----
@@ -516,6 +532,7 @@ class DockService : Service() {
 
         val v = bar ?: BarView(this).also { nv ->
             nv.setOnTouchListener { _, ev -> onTouch(ev); true }
+            nv.onGlassLevel = { syncGlass() }
         }
         v.buttonPx = buttonPx
         v.gapPx = gapPx
@@ -527,6 +544,7 @@ class DockService : Service() {
         v.addLabel = getString(R.string.add)
         v.opacityPct = prefs.bgOpacityPct
         v.bandRgb = BandColors.of(prefs.bandColor)
+        v.glass = prefs.bandGlass
         v.fadeLevelPct = prefs.fadeLevelPct
         v.items = items
         v.loop = prefs.loopView
@@ -573,6 +591,11 @@ class DockService : Service() {
         v.faded = false
 
         val p = barWindowParams(v)
+        if (glassWanted() && glassWin?.attached != true) {
+            // ガラス版にした時：ぼかしの窓はバーの窓の下に置く（後から置いた窓ほど上に重なる）ので、バーの窓を一度外して置き直す
+            if (bar != null) { safeRemove(v); bar = null; barParams = null }
+            if (Build.VERSION.SDK_INT >= 31) glassWin = (glassWin ?: GlassBackdrop(this)).also { it.attach() }
+        } else if (!glassWanted()) dropGlass()
         if (bar == null) {
             wm.addView(v, p)
             bar = v
@@ -592,6 +615,7 @@ class DockService : Service() {
         if (editMode && editSide == SIDE_NONE) editSide = naturalSide(v, screen)
         if (editMode) showPanel(screen)
         if (suppressed) { v.visibility = View.INVISIBLE; panel?.visibility = View.INVISIBLE } else v.visibility = View.VISIBLE
+        syncGlass()
         scheduleFade()
     }
 
@@ -723,6 +747,7 @@ class DockService : Service() {
         val p = stageParams()
         barParams = p
         stage = true
+        syncGlass()
         if (swapNeedsMask(v)) maskWindowSwap(v)
         update(v, p)
         v.invalidate()
@@ -736,7 +761,29 @@ class DockService : Service() {
         stage = false
         if (swapNeedsMask(v)) maskWindowSwap(v)
         update(v, p)
+        syncGlass()
         v.invalidate()
+    }
+
+    private fun glassWanted() = prefs.bandGlass && Build.VERSION.SDK_INT >= 31 && blurOn
+
+    private fun dropGlass() {
+        glassWin?.destroy()
+        glassWin = null
+    }
+
+    /**
+     * 2.2.33（068）：ぼかしの窓を帯に合わせる。帯だけの窓（掴んでいない・編集中でない）で、触れる時（ロック中・隠している間は
+     * バーの窓が指を通すので、ぼかしの窓が重なると指が届かなくなる）、帯がまっすぐな時だけ出す
+     */
+    private fun syncGlass() {
+        val g = glassWin ?: return
+        val b = bar
+        if (b == null || stage || locked || suppressed || b.visibility != View.VISIBLE || !b.glass || !b.glassRect(glassRect)) {
+            g.hide()
+            return
+        }
+        g.show(glassRect.left.roundToInt(), glassRect.top.roundToInt(), glassRect.width().roundToInt(), glassRect.height().roundToInt(), b.glassShown)
     }
 
     /**
@@ -893,6 +940,7 @@ class DockService : Service() {
         bar?.let { safeRemove(it) }
         bar = null
         barParams = null
+        dropGlass()
         hidePanel()
         hideDragView()
         hideBubble()

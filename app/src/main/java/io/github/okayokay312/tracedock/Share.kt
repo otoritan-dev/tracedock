@@ -39,6 +39,8 @@ object Share {
         val preview: Boolean, val glove: Boolean,
         // v2.2（無い QR は v2.1 までの既定）
         val vertical: Boolean = false, val snap: Int = 0, val color: Int = 0, val fadeSec: Int = 3, val fadeLevel: Int = 35,
+        // 2.2.33（068）：枠の色のガラス版（無い QR はべた塗り）
+        val glass: Boolean = false,
     )
 
     fun export(p: Prefs): String {
@@ -51,6 +53,7 @@ object Share {
         o.put("pv", if (p.bigPreview) 1 else 0); o.put("gl", if (p.glove) 1 else 0)
         o.put("vt", if (p.vertical) 1 else 0); o.put("sn", p.snapEdge); o.put("bc", p.bandColor)
         o.put("fs", p.fadeSec); o.put("fl", p.fadeLevelPct)
+        if (p.bandGlass) o.put("gs", 1)
         return HEAD + o.toString()
     }
 
@@ -76,6 +79,7 @@ object Share {
                 o.optInt("lp", 0) == 1, o.optInt("pv", 1) == 1, o.optInt("gl", 0) == 1,
                 o.optInt("vt", 0) == 1, o.optInt("sn", 0) and 7, o.optInt("bc", 0).coerceIn(0, BandColors.ALL.size - 1),
                 o.optInt("fs", 3).coerceIn(0, Prefs.FADE_MAX_SEC), o.optInt("fl", 35).coerceIn(Prefs.FADE_LEVEL_MIN, Prefs.FADE_LEVEL_MAX),
+                o.optInt("gs", 0) == 1,
             )
         } catch (_: Exception) {
             null
@@ -104,6 +108,7 @@ object Share {
         p.vibLevel = s.vib; p.launchOnPass = s.onPass; p.bigPreview = s.preview; p.glove = s.glove
         p.clearShapeMemory() // v2.2.10（034）：読み込んだ形を正にする（前の向きごとの控えは捨てる）
         p.vertical = s.vertical; p.snapEdge = s.snap; p.bandColor = s.color; p.fadeSec = s.fadeSec; p.fadeLevelPct = s.fadeLevel
+        p.bandGlass = s.glass
     }
 
     fun qr(text: String, sizePx: Int): Bitmap {

@@ -1,5 +1,57 @@
 # Changelog
 
+## 2.2.37
+
+Release. 2.2.33 to 2.2.36 were test builds and were not published; their changes are listed below. In short, since 2.2.32: a preview mode in Settings, a glass style for the bar, and a lower maximum touch area.
+
+### Changed
+
+- The preview is now only about the bar's look and feel. The Update section was moved out of the preview; it is still in Settings → Safety & app.
+
+### Permission changes
+
+None. The same 14 permissions as 2.2.32 (checked by CI on every release build).
+
+### Known limitations
+
+- The same as 2.2.32 (see below).
+- The glass style blurs what is behind the bar only on Android 12 and later, only while the bar is straight, and only when the system allows blur (it can be off in battery saver, on some devices, or in developer options). Otherwise the bar shows the frosted color with a thin line of light on the edge, without blur.
+
+## 2.2.36
+
+Test build, not published.
+
+### Changed
+
+- **Touch area:** the maximum touch area around the bar is now 24dp (was 60dp), so a wide touch area can no longer cover the apps around the bar. If you had set more than 24dp, it is set to 24dp when you open the app.
+- **Preview:** the whole preview is in one frame, and while you slide along the preview bar the large preview appears above it as on the real bar (only when Large preview is on).
+- **Preview:** bar direction, the driving lock and language were moved out of the preview. They are still in Settings.
+- **Preview:** the cancellation notice ("Released outside the bar, so nothing opens") is shown on its own line below the guide sentence again, and only for a cancellation. It clears when you touch the bar again or after 5 seconds.
+
+## 2.2.35
+
+Test build, not published.
+
+### Changed
+
+- The guide sentence in the preview is now one fixed sentence ("This is a test, so no app will open.").
+
+## 2.2.34
+
+Test build, not published.
+
+### Added
+
+- **Preview** (on the app's home screen, between How to use and Settings): a working copy of your bar stays on screen while you change its settings, so size, color, glass style and touch feel can be checked on the spot instead of going back to another app. The settings are the same as in Settings; a change in one place is a change in both. In the preview, tapping an app does not open it. To grab and move the bar, or change its length and bend, use the real bar on your screen.
+
+## 2.2.33
+
+Test build, not published.
+
+### Added
+
+- **Glass look** (Settings → Bar look → Color inside the bar, below the swatches): the chosen color becomes frosted glass with a thin line of light on the edge, the color swatches switch to how they look in glass, and what is behind the bar is blurred and shows through (see Known limitations under 2.2.37).
+
 ## 2.2.32
 
 Release. 2.2.26 to 2.2.31 were test builds and were not published; their changes are listed below. In short, since 2.2.25: a set of fixes to how the bar behaves when you move it to an edge, layout presets, and a way to reset settings to default.

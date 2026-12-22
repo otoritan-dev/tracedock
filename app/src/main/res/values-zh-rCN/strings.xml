@@ -227,6 +227,9 @@
     <string name="set_sec_color">横条颜色</string>
     <string name="set_color">横条内的颜色</string>
     <string name="set_color_sub">默认是半透明藏青色。点色样，上方示例随之改变</string>
+    <string name="set_glass">玻璃效果</string>
+    <string name="set_glass_sub">把所选颜色变成磨砂玻璃：后面模糊透出，边缘是一条淡淡的光线</string>
+    <string name="set_glass_noblur">此设备无法模糊，因此以浅色和边缘的光线显示玻璃效果</string>
     <string name="set_sec_fade">闲置时</string>
     <string name="set_fade">多久后变淡</string>
     <string name="set_fade_off">不变淡</string>
@@ -383,4 +386,17 @@
     <string name="reset_all_title">要恢复默认设置吗？</string>
     <string name="reset_all_body">大小、颜色、操作手感、位置和形状等设置将恢复到安装时的状态。已登记的应用及顺序、布局预设和语言会保留。</string>
     <string name="reset_all_ok">恢复</string>
+    <!-- 2.2.34（056）：プレビューモード -->
+    <string name="preview_title">预览</string>
+    <string name="preview_sub">一边触摸与实际相同的栏，一边当场调整所有设置</string>
+    <string name="pv_lead">这里的值与“设置”中的是同一套（在哪边更改都一样）。</string>
+    <string name="pv_hint">这是测试，不会打开应用。</string>
+    <string name="pv_open">此处会打开“%s”（只是试用，不会打开）</string>
+    <string name="pv_passed">手指经过时会打开“%s”（只是试用，不会打开）</string>
+    <string name="pv_centered">已将“%s”移到中间。再点一次，或滑动后松手即可打开</string>
+    <string name="pv_cancel">在栏外松手，所以不会打开任何内容</string>
+    <string name="pv_nothing">这里没有可打开的应用</string>
+    <string name="pv_short">触碰时间太短，不算点按（雨天/手套模式）</string>
+    <string name="pv_grab">要抓住移动栏、改变长度或弯曲，请在屏幕上的真正的栏上操作</string>
+    <string name="pv_more_sub">疑难解答、关于本应用等</string>
 </resources>

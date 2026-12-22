@@ -11,12 +11,31 @@ TraceDock is a floating app-switcher bar for Android. Slide along the bar and le
 - Device switches on the bar: flashlight, screen brightness (Auto → 30% → 60% → 100%), Home, and the Wi-Fi, Internet and Volume panels.
 - Scrolling feel for the carousel: how the bar glides to the center (Classic, Calm, Smooth or Lively), a swipe multiplier, bringing a tapped app to the center, and wrap-around at the ends.
 - Settings in three groups: Bar look, Touch feel, and Safety & app.
+- Preview: the bar itself stays on screen while you adjust it, so changes can be checked on the spot.
 - Quick Settings tiles (start / stop, rain / glove mode), rain / glove mode, and an optional lock while driving.
 - Share your layout with a QR code. Report a problem as text that you copy or share yourself, or open as an issue on GitHub.
 - A setup wizard that asks for one setting per screen. English, Japanese, Simplified Chinese, Korean and Spanish.
 - Update check: when a newer release is published here, the home screen shows a notice and you can install it over the current version.
 
 See [CHANGELOG.md](https://github.com/{{REPO}}/blob/v{{VERSION}}/CHANGELOG.md) for what changed and permission changes.
+
+### What's new in {{VERSION}} (since 2.2.32)
+
+**Preview: see the bar you are setting up (2.2.34–2.2.37)**
+- A preview mode (on the home screen, just above Settings) shows the bar itself while you change its settings, so size, color, glass style and touch feel can be checked on the spot instead of going back to another app. In preview, tapping an app does not open it.
+- The wording inside the preview was unified (2.2.35), and the large preview now works as expected (2.2.36).
+- The preview is now only about the bar's look and feel. Sections that do not change the bar on the spot — bar direction, Safety & app, language, and Update — were moved out of the preview (2.2.36, 2.2.37). They are still in Settings as before.
+
+**Glass style (2.2.33)**
+- A glass-style frame for the bar: the chosen color turns into frosted glass, the color swatches switch to how they look in glass, and the wallpaper behind the bar blurs through it (Android 12 and later, while the bar is straight; otherwise frosted color without blur).
+
+**Touch range limit (2.2.36)**
+- The maximum touch area around the bar is now 24dp (was 60dp), so a wide touch area can no longer cover the apps around the bar.
+
+**Notices (2.2.36)**
+- The cancellation notice is shown on its own line again, separate from the other notices.
+
+No permission changes (still 14).
 
 ### File
 
@@ -97,12 +116,31 @@ TraceDock は Android の画面に浮かぶアプリ切り替えのバーです�
 - 端末のスイッチをバーに置けます：ライト、画面の明るさ（自動 → 30% → 60% → 100%）、ホーム、Wi-Fi・インターネット・音量のパネル
 - 流れる並びの手触りを選べます：中心へ寄る動き（従来の動き・落ち着いた・なめらか・いきおい）、なぞりの倍率、押したアプリを中心へ寄せる、端から反対の端へつなげる
 - 設定は 3 つに分類：バーの見た目・操作の感覚・安全と管理
+- プレビュー：バーを出したまま設定を変え、その場で確かめられます
 - クイック設定のタイル（開始・停止、雨・手袋モード）、雨・手袋モード、運転中のロック（使う時だけ）
 - QR コードで並びを受け渡し。不具合の報告は文を作るだけで、送るのは自分でコピー・共有した時か、GitHub で起票した時だけ
 - 1 画面に 1 つずつの初期設定。英語・日本語・中国語（簡体）・韓国語・スペイン語
 - 更新の確認：ここで新しい版が出ると、ホームの画面に知らせが出て、上書きで入れられます
 
 変更点と権限の変化は [CHANGELOG.md](https://github.com/{{REPO}}/blob/v{{VERSION}}/CHANGELOG.md) にあります。
+
+### {{VERSION}} の変更点（2.2.32 から）
+
+**プレビュー：設定中のバーそのものが見える（2.2.34〜2.2.37）**
+- プレビューが出るようになりました（ホームの画面、「設定」のすぐ上）。大きさ・色・ガラス風・操作の感覚を変えると、その場でバーに反映されます。他のアプリへ戻って確かめる必要がありません。プレビューの中では、アプリを押しても開きません
+- プレビューの文言を統一し（2.2.35）、大きなプレビューが正しく働くよう直しました（2.2.36）
+- プレビューは「バーの見た目と手触りを確かめる場所」に寄せました。その場で変わらない項目（バーの向き・安全と管理・言語・更新）はプレビューから外しました（2.2.36・2.2.37）。設定の中にはこれまでどおりあります
+
+**ガラス風（2.2.33）**
+- バーにガラス風の枠が付きました。選んだ色がすりガラスになり、色の見本もガラス仕様の見え方に切り替わります。バーの後ろの壁紙がぼけて透けます（Android 12 以降で、バーがまっすぐな時。それ以外はぼかしなしのすりガラスの色）
+
+**タッチ範囲の上限（2.2.36）**
+- バーの周りのタッチ有効範囲の最大を 24dp に下げました（これまでは 60dp）。広げすぎて周りのアプリを覆ってしまうことがなくなります
+
+**知らせ（2.2.36）**
+- キャンセルの知らせだけを、ほかの知らせと分けて別の行に出す形に戻しました
+
+権限の変更はありません（14 件のまま）。
 
 ### ファイル
 

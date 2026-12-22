@@ -47,21 +47,58 @@ class SettingsActivity : Activity() {
         prefs = Prefs(this)
         kit = Kit(this)
         val scroll = ScrollView(this).apply { setBackgroundColor(Ui.BG) }
-        applySystemBarPadding(scroll)
         col = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(kit.px(16f), kit.px(10f), kit.px(16f), kit.px(28f))
         }
         scroll.addView(col)
-        setContentView(scroll)
+        if (previewMode) {
+            // 2.2.34（056）：題とバーは上に固定し、下の調整リストだけをスクロールする
+            val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(Ui.BG) }
+            // 2.2.36（070）：全体を 1 枚の枠に入れ、その上に大きなプレビューの吹き出しを重ねる（触れない。本物の吹き出しと同じ絵）
+            val stage = FrameLayout(this).apply { setBackgroundColor(Ui.BG) }
+            applySystemBarPadding(stage)
+            stage.addView(root, FrameLayout.LayoutParams(-1, -1))
+            this.stage = stage
+            fixed = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setBackgroundColor(Ui.BG)
+                elevation = 4 * resources.displayMetrics.density
+                setPadding(kit.px(16f), kit.px(10f), kit.px(16f), kit.px(4f))
+            }
+            root.addView(fixed, LinearLayout.LayoutParams(-1, -2))
+            root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
+            setContentView(stage)
+        } else {
+            applySystemBarPadding(scroll)
+            setContentView(scroll)
+        }
         build()
     }
+
+    /**
+     * 2.2.34（056）：プレビューモード。設定の新しい入口（ホームの「使い方」と「設定」の間）。上に本物と同じ描き方・同じ設定のバーを
+     * 固定し（指で試せる。PreviewTouch）、下に全部の調整項目を並べてスクロールする。項目は設定画面と同じ組み立て・同じ Prefs
+     * （どちらで変えても同じ値）。各カードの見本の代わりに、上の固定のバーがその場で変わる。設定画面はそのまま残す。
+     */
+    private val previewMode get() = intent.getStringExtra(EXTRA_PAGE) == PAGE_PREVIEW
+    /** プレビューモードの上の固定の欄（題・バー・下の 1 行）。 */
+    private lateinit var fixed: LinearLayout
+    /** プレビューモードの画面全体の枠（大きなプレビューの吹き出しを重ねる所）。 */
+    private var stage: FrameLayout? = null
 
     private fun build() {
         col.removeAllViews()
         slots.clear()
+        pinnedTouch?.release()
+        pinnedBox = null
+        pinnedBar = null
+        pinnedStatus = null
+        pinnedCancel = null
+        hidePinnedBubble()
         previewHeight = measurePreviewHeight()
         takeLengthBase()
+        val head = if (previewMode) fixed.also { it.removeAllViews() } else col
         val top = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         top.addView(kit.icon(Glyph.Kind.CHEVRON, Ui.TEXT, null, 26f).apply {
             rotation = 180f
@@ -74,17 +111,27 @@ class SettingsActivity : Activity() {
             PAGE_FEEL -> R.string.set_cat_feel
             PAGE_OTHER -> R.string.set_cat_other
             PAGE_TRACE -> R.string.trace_title
+            PAGE_PREVIEW -> R.string.preview_title
             else -> R.string.settings_title
         }
         top.addView(kit.text(getString(title), 24f, Ui.TEXT, bold = true).apply { setPadding(kit.px(6f), 0, 0, 0) },
             LinearLayout.LayoutParams(0, -2, 1f))
-        col.addView(top)
+        head.addView(top)
 
         when (page) {
             PAGE_LOOKS -> { looks(); shape() }
             PAGE_FEEL -> { launchFeel(); carouselFeel(); touchRange() }
             PAGE_TRACE -> traceLog()
             PAGE_OTHER -> { safety(); language(); update(); help(); about() }
+            PAGE_PREVIEW -> {
+                pinnedPanel()
+                col.addView(kit.text(getString(R.string.pv_lead), 12.5f, Ui.SUB).apply { setPadding(kit.px(4f), kit.px(2f), kit.px(4f), kit.px(2f)) })
+                group(R.string.set_cat_looks); looks(); shape()
+                group(R.string.set_cat_feel); launchFeel(); carouselFeel(); touchRange()
+                // 2.2.36（072）：バーの見え方・手触りに効かない「安全と管理（運転中のロック）」と「言語」は設定画面だけに置く
+                // 2.2.37（074）：「更新」もプレビューに置かない（設定画面の「安全と管理」には残す）
+                group(R.string.set_cat_other); more()
+            }
             else -> categories()
         }
         updatePreview()
@@ -110,7 +157,7 @@ class SettingsActivity : Activity() {
     override fun onRestart() {
         super.onRestart()
         // 言語を変えて戻った時など、分類の名前を今の言語で出し直す
-        if (intent.getStringExtra(EXTRA_PAGE).let { it == null || it == PAGE_TRACE }) build()
+        if (intent.getStringExtra(EXTRA_PAGE).let { it == null || it == PAGE_TRACE || it == PAGE_PREVIEW }) build()
     }
 
     // ---- 起動と合図（2.2.22・051：起動のタイミング・振動・大きなプレビュー） ----
@@ -202,7 +249,7 @@ class SettingsActivity : Activity() {
         card.addView(kit.divider())
         // ループ表示（040）：既定 OFF
         card.addView(kit.row(Glyph.Kind.RESET, Ui.ACCENT, getString(R.string.set_loop), getString(R.string.set_loop_sub),
-            kit.switch(prefs.loopView) { prefs.loopView = it; refreshDock() }))
+            kit.switch(prefs.loopView) { prefs.loopView = it; pinnedBar?.loop = it; refreshDock() }))
         col.addView(card, kit.cardLp())
     }
 
@@ -219,7 +266,7 @@ class SettingsActivity : Activity() {
         card.addView(kit.text(getString(R.string.set_reach_note, Prefs.TOUCH_REACH_DEFAULT), 12.5f, Ui.SUB).apply {
             setPadding(kit.px(4f), 0, kit.px(4f), kit.px(8f))
         })
-        reachSample(card)
+        if (!previewMode) reachSample(card)
         card.addView(kit.divider())
         card.addView(kit.row(Glyph.Kind.GLOVE, Color.rgb(40, 140, 210), getString(R.string.set_glove), getString(R.string.set_glove_sub),
             kit.switch(prefs.glove) { prefs.glove = it; updateReachSample(); refreshDock() }))
@@ -259,6 +306,15 @@ class SettingsActivity : Activity() {
     }
 
     private fun updateReachSample() {
+        pinnedBar?.let { b ->
+            // プレビューモード：上のバーの周りに、少しの間だけ有効範囲の帯を出す
+            b.touchReachPx = prefs.touchReachDp * resources.displayMetrics.density
+            b.glove = prefs.glove
+            b.showReach = true
+            b.invalidate()
+            handler.removeCallbacks(hideReach)
+            handler.postDelayed(hideReach, REACH_SHOW_MS)
+        }
         val v = reachSampleView ?: return
         v.touchReachPx = prefs.touchReachDp * resources.displayMetrics.density
         v.glove = prefs.glove
@@ -343,6 +399,203 @@ class SettingsActivity : Activity() {
         } catch (_: Exception) {}
     }
 
+    // ---- プレビューモードの固定のバー（2.2.34・056） ----
+    //
+    // 本物と同じ描き方・同じ設定（登録したアプリ・長さ・曲げ・色・ガラス・濃さ・薄くする動き・触れる範囲）で描き、指で試せる。
+    // 下に吸着して帯が壁に沿っている時は、本物も帯がまっすぐになるので、まっすぐに描く。向きは画面の上の欄に収めるため横で見せる。
+    // 欄の高さは画面を開いた時に決めて固定する（大きさの目盛りを動かしても、指の下のリストがずれないように）。
+
+    private var pinnedBox: FrameLayout? = null
+    private var pinnedBar: BarView? = null
+    private var pinnedStatus: TextView? = null
+    private var pinnedTouch: PreviewTouch? = null
+    private var pinnedHeight = 0
+    private val hideReach = Runnable { pinnedBar?.let { it.showReach = false; it.invalidate() } }
+
+    private fun pinnedPanel() {
+        val d = resources.displayMetrics.density
+        val box = FrameLayout(this).apply {
+            background = Backdrop(d)
+            clipToOutline = true
+            outlineProvider = android.view.ViewOutlineProvider.BACKGROUND
+        }
+        pinnedHeight = measurePinnedHeight()
+        fixed.addView(box, LinearLayout.LayoutParams(-1, pinnedHeight).apply { topMargin = kit.px(6f) })
+        pinnedBox = box
+        // 下の 1 行：2.2.35（069）からは、どのアプリを選んでも・試した結果に関わらず、いつも同じ 1 文だけ（アプリ名は出さない）。高さは固定
+        val status = kit.text(getString(R.string.pv_hint), 13f, Ui.SUB).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            maxLines = 2
+            ellipsize = android.text.TextUtils.TruncateAt.END
+            setPadding(kit.px(4f), 0, kit.px(4f), 0)
+        }
+        fixed.addView(status, LinearLayout.LayoutParams(-1, kit.px(STATUS_DP)))
+        pinnedStatus = status
+        // 2.2.36（069 の続き）：帯の外で離した時（キャンセル）だけ、案内文とは別のこの行に知らせを出す。他の知らせは出さない。
+        // 行の高さは空の時も取っておく（出たり消えたりで下のリストが動かないように）
+        val cancel = kit.text("", 13f, Ui.DANGER, bold = true).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            maxLines = 1
+            setPadding(kit.px(4f), 0, kit.px(4f), 0)
+        }
+        fixed.addView(cancel, LinearLayout.LayoutParams(-1, kit.px(CANCEL_DP)))
+        pinnedCancel = cancel
+        pinnedTouch = PreviewTouch(this, prefs) { onPreviewStatus(it) }
+        updatePinned()
+    }
+
+    private var pinnedCancel: TextView? = null
+    private val clearCancel = Runnable { pinnedCancel?.text = "" }
+
+    /** 上のバーを触った知らせ。案内文の 1 行は変えない（069）。キャンセルの行（069 の続き）と大きなプレビュー（070）だけ。 */
+    private fun onPreviewStatus(st: PreviewTouch.Status) {
+        when (st) {
+            is PreviewTouch.Status.Began -> { handler.removeCallbacks(clearCancel); pinnedCancel?.text = "" }
+            is PreviewTouch.Status.Selecting -> pinnedBubble(st)
+            is PreviewTouch.Status.Canceled -> pinnedCancel?.let { t ->
+                fitOneLine(t, getString(R.string.pv_cancel), 13f, 10f)
+                handler.removeCallbacks(clearCancel)
+                handler.postDelayed(clearCancel, CANCEL_SHOW_MS)
+            }
+            is PreviewTouch.Status.Ended -> hidePinnedBubble()
+            is PreviewTouch.Status.Result -> {}
+        }
+    }
+
+    /** 1 行に収まるよう、字を minSp まで小さくして入れる。 */
+    private fun fitOneLine(t: TextView, s: String, sp: Float, minSp: Float) {
+        val w = t.width - t.paddingLeft - t.paddingRight
+        var size = sp
+        t.textSize = size
+        while (w > 0 && size > minSp && t.paint.measureText(s) > w) { size -= 0.5f; t.textSize = size }
+        t.text = s
+    }
+
+    // ---- 大きなプレビュー（2.2.36・070）：本物（DockService.showBubble・updateBubble）と同じ決め方・同じ絵 ----
+
+    private var pinnedBubbleView: PreviewBubbleView? = null
+    private val bandBox = android.graphics.RectF()
+
+    private fun pinnedBubble(st: PreviewTouch.Status.Selecting) {
+        if (!prefs.bigPreview) { hidePinnedBubble(); return }
+        val v = pinnedBubbleView ?: showPinnedBubble() ?: return
+        val item = st.item
+        if (item == null || item.kind != BarView.Kind.APP) {
+            if (st.outside && v.icon != null) v.cancelLabel = getString(R.string.bubble_cancel)
+            else v.visibility = View.INVISIBLE
+            return
+        }
+        v.cancelLabel = null
+        v.icon = if (item.pkg == Toggles.BRIGHTNESS) Brightness.icon(Brightness.next(this).takeIf { Brightness.canWrite(this) }, !Brightness.canWrite(this))
+        else item.icon?.constantState?.newDrawable()?.mutate() ?: item.icon
+        v.label = pinnedTouch?.labelOf(item) ?: ""
+        v.visibility = View.VISIBLE
+    }
+
+    /**
+     * 吹き出しを上のバーの上に置く。本物と同じ大きさ（BUBBLE_W_DP×BUBBLE_H_DP）がバーの上に入らない時は、入るまで縮める
+     * （BUBBLE_MIN_SCALE まで）。それでも入らない時は、本物と同じくバーの下に出す。
+     */
+    private fun showPinnedBubble(): PreviewBubbleView? {
+        val st = stage ?: return null
+        val b = pinnedBar ?: return null
+        val d = resources.displayMetrics.density
+        b.bounds(bandBox)
+        val sl = IntArray(2).also { st.getLocationInWindow(it) }
+        val bl = IntArray(2).also { b.getLocationInWindow(it) }
+        val left0 = bl[0] - sl[0] - st.paddingLeft
+        val top0 = bl[1] - sl[1] - st.paddingTop
+        val bandTop = top0 + b.height / 2f - bandBox.height() / 2f
+        val bandBottom = top0 + b.height / 2f + bandBox.height() / 2f
+        val gap = BUBBLE_GAP_DP * d
+        val scale = ((bandTop - gap) / (BUBBLE_H_DP * d)).coerceAtMost(1f)
+        val above = scale >= BUBBLE_MIN_SCALE
+        val k = if (above) scale else 1f
+        val w = (BUBBLE_W_DP * d * k).toInt()
+        val h = (BUBBLE_H_DP * d * k).toInt()
+        val y = if (above) (bandTop - gap - h).toInt() else (bandBottom + gap).toInt()
+        val x = (left0 + b.width / 2f - w / 2f).toInt().coerceIn(0, maxOf(0, st.width - st.paddingLeft - st.paddingRight - w))
+        val v = PreviewBubbleView(this).apply { visibility = View.INVISIBLE }
+        st.addView(v, FrameLayout.LayoutParams(w, h).apply { leftMargin = x; topMargin = y })
+        pinnedBubbleView = v
+        return v
+    }
+
+    private fun hidePinnedBubble() {
+        pinnedBubbleView?.let { stage?.removeView(it) }
+        pinnedBubbleView = null
+    }
+
+    private fun pinnedStraight() =
+        prefs.snapEdge and BarView.alongWalls(if (prefs.vertical) BarView.ORIENT_VL else BarView.ORIENT_H) != 0
+
+    /** 欄の中で使える帯の長さ（px）。 */
+    private fun pinnedRoom(): Float {
+        val d = resources.displayMetrics.density
+        return resources.displayMetrics.widthPixels - fixed.paddingLeft - fixed.paddingRight - 24 * d
+    }
+
+    /** 上のバーを今の設定で描き直す（流れる並びの位置はそのまま）。 */
+    private fun updatePinned() {
+        val box = pinnedBox ?: return
+        val old = pinnedBar
+        val d = resources.displayMetrics.density
+        val v = Previews.bar(this, prefs.slots.filterNotNull(), prefs, natural = true, straight = pinnedStraight())
+        val room = pinnedRoom()
+        if (v.bandLength > room) v.configure(room, v.liftLeft, v.liftRight)
+        v.previewTouch = true
+        v.fadeLevelPct = prefs.fadeLevelPct
+        v.touchReachPx = prefs.touchReachDp * d
+        v.glove = prefs.glove
+        v.loop = prefs.loopView
+        v.showReach = old?.showReach == true
+        v.faded = old?.faded == true
+        if (old != null && old.items.size == v.items.size) v.setCenterNow(old.centerIndex.coerceAtLeast(0))
+        v.setOnTouchListener(pinnedTouch)
+        box.removeAllViews()
+        box.addView(v, FrameLayout.LayoutParams(-1, -1))
+        pinnedBar = v
+    }
+
+    /** 欄の高さ：大きさの目盛りの最大でも、今の長さ・曲げのバーと有効範囲の帯（2.2.36・073）が収まる高さ（画面の高さの PINNED_MAX_FRAC まで）。 */
+    private fun measurePinnedHeight(): Int {
+        val d = resources.displayMetrics.density
+        val ids = prefs.slots.filterNotNull()
+        val straight = pinnedStraight()
+        var best = 0
+        for (size in intArrayOf(prefs.buttonSizeDp, SIZE_MAX)) {
+            val st = Share.Settings(ids, 0f, 0f, prefs.lengthDp, prefs.liftLDp, prefs.liftRDp, size, prefs.spacingDp, prefs.bgOpacityPct,
+                0, false, false, false, color = prefs.bandColor)
+            val v = Previews.bar(this, ids, null, st, natural = true, straight = straight)
+            val room = resources.displayMetrics.widthPixels - kit.px(32f) - 24 * d
+            if (v.bandLength > room) v.configure(room, v.liftLeft, v.liftRight)
+            // 2.2.36（073）：大きさの目盛りの最大でも、有効範囲の帯（いちばん広い有効範囲・雨手袋）まで収まる高さにする
+            v.showReach = true
+            v.glove = true
+            v.touchReachPx = Prefs.TOUCH_REACH_MAX * d
+            val u = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
+            v.measure(u, u)
+            best = maxOf(best, v.measuredHeight)
+        }
+        val cap = (resources.displayMetrics.heightPixels * PINNED_MAX_FRAC).toInt()
+        return best.coerceIn(kit.px(72f), maxOf(kit.px(72f), cap))
+    }
+
+    /** プレビューモードのリストの大きな区切り（設定の入口の 3 分類の名前）。 */
+    private fun group(title: Int) {
+        col.addView(kit.text(getString(title), 18f, Ui.TEXT, bold = true).apply { setPadding(kit.px(4f), kit.px(14f), 0, 0) })
+    }
+
+    /** プレビューモードの最後：調整ではない物（困った時・このアプリについて）は設定へ。 */
+    private fun more() {
+        col.addView(View(this), LinearLayout.LayoutParams(-1, kit.px(8f)))
+        val card = kit.card(8f)
+        card.addView(kit.row(Glyph.Kind.GEAR, Ui.ACCENT, getString(R.string.settings_title), getString(R.string.pv_more_sub)) {
+            startActivity(Intent(this, SettingsActivity::class.java))
+        })
+        col.addView(card, kit.cardLp())
+    }
+
     // ---- 見た目（見本つき） ----
     //
     // v2.2：見本は本物と同じ長さ・同じ倍率で描く（縮めない）。間隔を広げると帯が伸び、枠に収まらなければ横にずらして見る。
@@ -390,6 +643,7 @@ class SettingsActivity : Activity() {
     }
 
     private fun updatePreview() {
+        updatePinned()
         val ids = prefs.slots.filterNotNull()
         for (slot in slots) {
             val v = Previews.bar(this, ids, prefs, natural = true, straight = true, count = sampleCount)
@@ -474,10 +728,17 @@ class SettingsActivity : Activity() {
             for (slot in slots) slot.scroll.layoutParams = slot.scroll.layoutParams.apply { height = h }
             updatePreview()
         }
+        // プレビューモード：本物のバーで形を変えて戻ってきた時に、上のバーを合わせ直す
+        pinnedBox?.let { box ->
+            val ph = measurePinnedHeight()
+            if (ph != pinnedHeight) { pinnedHeight = ph; box.layoutParams = box.layoutParams.apply { height = ph } }
+            updatePinned()
+        }
     }
 
     private fun setPreviewFaded(on: Boolean) {
         for (slot in slots) if (slot.fade) slot.bar?.faded = on
+        pinnedBar?.faded = on
     }
 
     /** 触った：見本の濃さを戻し、設定の秒数で数え直す（本物と同じ動き）。 */
@@ -491,11 +752,14 @@ class SettingsActivity : Activity() {
 
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
         if (ev.actionMasked == MotionEvent.ACTION_DOWN) restartFade()
+        // プレビューモード：本物と同じく、指を離してから数え始める（長くなぞっている途中で薄くならない）
+        if (previewMode && (ev.actionMasked == MotionEvent.ACTION_UP || ev.actionMasked == MotionEvent.ACTION_CANCEL)) restartFade()
         return super.dispatchTouchEvent(ev)
     }
 
     override fun onDestroy() {
         handler.removeCallbacksAndMessages(null)
+        pinnedTouch?.release()
         super.onDestroy()
     }
 
@@ -533,8 +797,10 @@ class SettingsActivity : Activity() {
     private fun looks() {
         col.addView(kit.section(getString(R.string.set_sec_looks)))
         val card = kit.card(14f)
-        previewSlot(card)
-        card.addView(View(this), LinearLayout.LayoutParams(-1, kit.px(6f)))
+        if (!previewMode) {
+            previewSlot(card)
+            card.addView(View(this), LinearLayout.LayoutParams(-1, kit.px(6f)))
+        }
         card.addView(kit.slider(Glyph.Kind.SIZE, getString(R.string.set_size), "dp", SIZE_MIN, SIZE_MAX, prefs.buttonSizeDp,
             { prefs.buttonSizeDp = it; shiftLength(); updatePreview() }) { refreshDock() })
         card.addView(kit.slider(Glyph.Kind.SPACING, getString(R.string.set_spacing), "dp", GAP_MIN, GAP_MAX, prefs.spacingDp,
@@ -544,18 +810,24 @@ class SettingsActivity : Activity() {
         fade()
     }
 
-    /** 枠の色（v2.2）：見本の丸を押して選ぶ＋濃さ。 */
+    /**
+     * 枠の色（v2.2）：見本の丸を押して選ぶ＋濃さ。
+     * 2.2.33（068）：色の派生として「ガラス風」の切り替え。入れると選んだ色のガラス版（薄い塗り＋後ろのぼかし＋光の縁）になり、
+     * 見本の丸も透ける。色と濃さはそのまま効く。切ると従来のべた塗り
+     */
     private fun color() {
         col.addView(kit.section(getString(R.string.set_sec_color)))
         val card = kit.card(14f)
-        previewSlot(card)
+        if (!previewMode) previewSlot(card)
         card.addView(kit.row(Glyph.Kind.PALETTE, Ui.ACCENT, getString(R.string.set_color), getString(R.string.set_color_sub)))
         val d = resources.displayMetrics.density
         val swatches = mutableListOf<ImageView>()
         fun paint() {
             swatches.forEachIndexed { i, iv ->
                 val on = i == prefs.bandColor
-                iv.setImageDrawable(Glyph(Glyph.Kind.CHECK, if (on) Color.WHITE else Color.TRANSPARENT, BandColors.of(i)))
+                val c = BandColors.of(i)
+                val bg = if (prefs.bandGlass) Color.argb(GLASS_SWATCH_ALPHA, Color.red(c), Color.green(c), Color.blue(c)) else c
+                iv.setImageDrawable(Glyph(Glyph.Kind.CHECK, if (on) Color.WHITE else Color.TRANSPARENT, bg))
                 iv.background = if (on) Ui.rounded(Color.WHITE, 30 * d, Ui.ACCENT, 3 * d) else null
                 val p = kit.px(if (on) 4f else 3f)
                 iv.setPadding(p, p, p, p)
@@ -576,6 +848,10 @@ class SettingsActivity : Activity() {
             card.addView(row)
         }
         paint()
+        val blur = Build.VERSION.SDK_INT >= 31 && (getSystemService(WINDOW_SERVICE) as android.view.WindowManager).isCrossWindowBlurEnabled
+        card.addView(kit.row(Glyph.Kind.GLASS, Ui.ACCENT, getString(R.string.set_glass),
+            getString(if (blur) R.string.set_glass_sub else R.string.set_glass_noblur),
+            kit.switch(prefs.bandGlass) { prefs.bandGlass = it; paint(); updatePreview(); refreshDock() }))
         card.addView(kit.slider(Glyph.Kind.OPACITY, getString(R.string.set_opacity), "%", 0, 100, prefs.bgOpacityPct,
             { prefs.bgOpacityPct = it; updatePreview() }) { refreshDock() })
         col.addView(card, kit.cardLp())
@@ -585,7 +861,7 @@ class SettingsActivity : Activity() {
     private fun fade() {
         col.addView(kit.section(getString(R.string.set_sec_fade)))
         val card = kit.card(14f)
-        previewSlot(card, fade = true)
+        if (!previewMode) previewSlot(card, fade = true)
         val cap = kit.text("", 12.5f, Ui.ACCENT, bold = true).apply { setPadding(kit.px(4f), kit.px(6f), kit.px(4f), kit.px(4f)) }
         fadeCaption = cap
         card.addView(cap)
@@ -607,7 +883,7 @@ class SettingsActivity : Activity() {
         card.addView(kit.slider(Glyph.Kind.FADE, getString(R.string.set_fade_level), Prefs.FADE_LEVEL_MIN, Prefs.FADE_LEVEL_MAX, prefs.fadeLevelPct,
             { "$it%" },
             { showFaded = true; handler.removeCallbacks(fadeRun); setPreviewFaded(true) },
-            { prefs.fadeLevelPct = it; for (s in slots) s.bar?.fadeLevelPct = it }) {
+            { prefs.fadeLevelPct = it; for (s in slots) s.bar?.fadeLevelPct = it; pinnedBar?.fadeLevelPct = it }) {
             showFaded = false
             restartFade()
             refreshDock()
@@ -682,21 +958,9 @@ class SettingsActivity : Activity() {
         val card = kit.card(14f)
         card.addView(kit.row(Glyph.Kind.MOVE, Ui.ACCENT, getString(R.string.set_shape_move), getString(R.string.set_shape_move_sub)))
         card.addView(kit.row(Glyph.Kind.CURVE, Ui.ACCENT, getString(R.string.set_shape_bend), getString(R.string.set_shape_bend_sub)))
-        // 向き（v2.2）。バーの上では、編集中の受け皿の「縦にする／横にする」でも切り替えられる
-        card.addView(kit.divider())
-        card.addView(kit.row(Glyph.Kind.ROTATE, Ui.ACCENT, getString(R.string.set_orient), getString(R.string.set_orient_sub)))
-        card.addView(kit.segmented(
-            listOf(Glyph.Kind.LENGTH to getString(R.string.orient_h), Glyph.Kind.ROTATE to getString(R.string.orient_v)),
-            if (prefs.vertical) 1 else 0
-        ) { i ->
-            val v = i == 1
-            if (v != prefs.vertical) {
-                // v2.2.10（034）：長さと曲げは向きごとに覚える。上限に使う壁の長さは画面の高さ・幅（dp）
-                val m = resources.displayMetrics
-                prefs.switchOrientation(v, left = false, roomDp = ((if (v) m.heightPixels else m.widthPixels) / m.density).toInt())
-                refreshDock()
-            }
-        }, LinearLayout.LayoutParams(-1, -2).apply { setMargins(kit.px(4f), 0, kit.px(4f), kit.px(6f)) })
+        // 向き（v2.2）。バーの上では、編集中の受け皿の「縦にする／横にする」でも切り替えられる。
+        // 2.2.36（071・案B）：プレビューには出さない（設定画面だけ。値の置き場は同じ）
+        if (!previewMode) orientation(card)
         val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, kit.px(8f), 0, 0) }
         val btns = listOf(
             Triple(Glyph.Kind.RESET, R.string.reset_position) { prefs.posCx = -1f; prefs.posCy = -1f; prefs.snapEdge = 0 },
@@ -724,6 +988,24 @@ class SettingsActivity : Activity() {
         card.addView(row)
         // 2.2.32（067）：配置プリセットはアプリのホーム画面へ移した（MainActivity.presets）
         col.addView(card, kit.cardLp())
+    }
+
+    private fun orientation(card: LinearLayout) {
+        card.addView(kit.divider())
+        card.addView(kit.row(Glyph.Kind.ROTATE, Ui.ACCENT, getString(R.string.set_orient), getString(R.string.set_orient_sub)))
+        card.addView(kit.segmented(
+            listOf(Glyph.Kind.LENGTH to getString(R.string.orient_h), Glyph.Kind.ROTATE to getString(R.string.orient_v)),
+            if (prefs.vertical) 1 else 0
+        ) { i ->
+            val v = i == 1
+            if (v != prefs.vertical) {
+                // v2.2.10（034）：長さと曲げは向きごとに覚える。上限に使う壁の長さは画面の高さ・幅（dp）
+                val m = resources.displayMetrics
+                prefs.switchOrientation(v, left = false, roomDp = ((if (v) m.heightPixels else m.widthPixels) / m.density).toInt())
+                refreshDock()
+                updatePinned()
+            }
+        }, LinearLayout.LayoutParams(-1, -2).apply { setMargins(kit.px(4f), 0, kit.px(4f), kit.px(6f)) })
     }
 
     /**
@@ -877,14 +1159,31 @@ class SettingsActivity : Activity() {
         const val PAGE_FEEL = "feel"
         const val PAGE_OTHER = "other"
         const val PAGE_TRACE = "trace"
+        /** 2.2.34（056）：プレビューモード。 */
+        const val PAGE_PREVIEW = "preview"
+        /** 有効範囲の目盛り・雨手袋を触った後、上のバーに有効範囲の帯を出しておく時間。 */
+        private const val REACH_SHOW_MS = 1800L
         private const val REQ_MOTION = 21
         private const val UPD_CHECKING = 1
         private const val UPD_FAILED = 2
         private const val SIZE_MIN = 36
+        /** 2.2.33（068）：ガラス風の時の見本の丸の濃さ（0〜255）。 */
+        private const val GLASS_SWATCH_ALPHA = 120
         private const val SIZE_MAX = 80
         private const val GAP_MIN = 0
         private const val GAP_MAX = 32
         private const val SAMPLE_MAX = 3
         private const val SAMPLE_MIN = 2
+        /** プレビューモードの下の 1 行の高さ（dp。2 行まで）と、上の欄の高さの上限（画面の高さに対する割合）。 */
+        private const val STATUS_DP = 38f
+        private const val PINNED_MAX_FRAC = 0.34f
+        /** 2.2.36（069 の続き）：キャンセルの知らせの行の高さ（dp）と、出しておく時間。 */
+        private const val CANCEL_DP = 22f
+        private const val CANCEL_SHOW_MS = 5000L
+        /** 2.2.36（070）：大きなプレビューの吹き出し（本物の DockService と同じ大きさ）・バーとの間・上に入れる時に縮める下限。 */
+        private const val BUBBLE_W_DP = 150
+        private const val BUBBLE_H_DP = 140
+        private const val BUBBLE_GAP_DP = 8
+        private const val BUBBLE_MIN_SCALE = 0.6f
     }
 }

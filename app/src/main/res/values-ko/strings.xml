@@ -227,6 +227,9 @@
     <string name="set_sec_color">바 색</string>
     <string name="set_color">바 안의 색</string>
     <string name="set_color_sub">기본은 반투명 남색. 견본을 누르면 위의 견본이 바뀝니다</string>
+    <string name="set_glass">유리 느낌</string>
+    <string name="set_glass_sub">고른 색을 젖빛 유리로. 뒤가 흐릿하게 비치고, 가장자리는 옅은 빛의 선이 됩니다</string>
+    <string name="set_glass_noblur">이 기기에서는 흐림을 쓸 수 없어서, 옅은 색과 가장자리의 빛의 선으로 보여 줍니다</string>
     <string name="set_sec_fade">사용하지 않을 때</string>
     <string name="set_fade">흐려지기까지</string>
     <string name="set_fade_off">안 함</string>
@@ -383,4 +386,17 @@
     <string name="reset_all_title">설정을 처음으로 되돌릴까요?</string>
     <string name="reset_all_body">크기·색·조작 감각·위치와 모양 등의 설정이 설치했을 때로 돌아갑니다. 등록한 앱과 순서·배치 프리셋·언어는 그대로 남습니다.</string>
     <string name="reset_all_ok">되돌리기</string>
+    <!-- 2.2.34（056）：プレビューモード -->
+    <string name="preview_title">미리 써 보기</string>
+    <string name="preview_sub">실제와 같은 바를 만져 보며 모든 설정을 바로 조정해요</string>
+    <string name="pv_lead">여기서 바꾸는 값은 설정 화면과 같은 값이에요(어느 쪽에서 바꿔도 같아요).</string>
+    <string name="pv_hint">테스트라서 앱은 열리지 않아요.</string>
+    <string name="pv_open">여기서 ‘%s’이(가) 열려요(시험이라 열지 않아요)</string>
+    <string name="pv_passed">손가락이 지나갈 때 ‘%s’이(가) 열렸을 거예요(시험이라 열지 않아요)</string>
+    <string name="pv_centered">‘%s’을(를) 가운데로 옮겼어요. 한 번 더 누르거나 밀었다가 떼면 열려요</string>
+    <string name="pv_cancel">바 밖에서 손을 떼서 아무것도 열리지 않아요</string>
+    <string name="pv_nothing">여기에는 열 앱이 없어요</string>
+    <string name="pv_short">닿은 시간이 짧아서 누른 것으로 치지 않아요(비·장갑 모드)</string>
+    <string name="pv_grab">바를 잡아 옮기거나 길이·휘기를 바꾸는 것은 화면의 실제 바에서 해요</string>
+    <string name="pv_more_sub">문제 해결, 이 앱에 대하여 등</string>
 </resources>

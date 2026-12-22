@@ -9,6 +9,11 @@ class Prefs(context: Context) {
     private val sp: SharedPreferences =
         context.applicationContext.getSharedPreferences("dock", Context.MODE_PRIVATE)
 
+    init {
+        // 2.2.36（073）：タッチの有効範囲の最大を 60 → TOUCH_REACH_MAX（24）dp に下げた。それより広く保存している人は新しい最大へ丸めて書き戻す
+        if (sp.getInt("touch_reach", TOUCH_REACH_DEFAULT) > TOUCH_REACH_MAX) sp.edit().putInt("touch_reach", TOUCH_REACH_MAX).apply()
+    }
+
     /** 10 枠ぶんのパッケージ名。登録済みを前に詰めて持ち、後ろの空き枠は null。 */
     var slots: List<String?>
         get() {
@@ -160,6 +165,10 @@ class Prefs(context: Context) {
     var bandColor: Int
         get() = sp.getInt("band_color", 0).coerceIn(0, BandColors.ALL.size - 1)
         set(v) = sp.edit().putInt("band_color", v.coerceIn(0, BandColors.ALL.size - 1)).apply()
+    /** 2.2.33（068）：枠の色のガラス版（選んだ色の薄い塗り＋後ろのぼかし＋光の縁）。false は従来のべた塗り。 */
+    var bandGlass: Boolean
+        get() = sp.getBoolean("band_glass", false)
+        set(v) = sp.edit().putBoolean("band_glass", v).apply()
 
     /**
      * v2.2.2（010）：タッチの有効範囲。帯の縁から外へこの距離（dp）まで、指をボタンの上と見なす（開いた側。壁の側はこの半分）。
@@ -420,7 +429,7 @@ class Prefs(context: Context) {
         /** 065 で戻すキー（設定画面に出ている値と、バーの上で決める位置・形・向き）。 */
         private val RESET_KEYS = listOf(
             "vibrate", "vib_level", "big_preview", "glove", "motion_lock", "launch_on_pass",
-            "button_size", "spacing", "bg_opacity", "band_color", "fade_sec", "fade_level",
+            "button_size", "spacing", "bg_opacity", "band_color", "band_glass", "fade_sec", "fade_level",
             "touch_reach", "swipe_pct", "settle_mode", "exp_gain", "tap_settle", "loop_view", "update_auto",
             "pos_cx", "pos_cy", "length", "vertical", "snap_edge", "lift_l", "lift_r", "fold_pct", "press_x", "press_b",
             "shape_v", "shape_h",
@@ -436,7 +445,11 @@ class Prefs(context: Context) {
         const val FADE_LEVEL_MIN = 10
         const val FADE_LEVEL_MAX = 80
         const val TOUCH_REACH_MIN = 0
-        const val TOUCH_REACH_MAX = 60
+        /**
+         * 2.2.36（073）：60 → 24。雨・手袋（1.6 倍）でも、バーの窓が帯の外へ張り出す量が 1 辺 2＋24×1.6＝約 40dp（指で押す的の推奨 48dp より狭い）に
+         * 収まり、帯のすぐ外の画面の操作が塞がれない。小さい画面（Small_480）のプレビューの欄にも、ボタンの最大の大きさで帯ごと収まる
+         */
+        const val TOUCH_REACH_MAX = 24
         const val TOUCH_REACH_DEFAULT = 16
         const val SWIPE_PCT_MIN = 40
         const val SWIPE_PCT_MAX = 160

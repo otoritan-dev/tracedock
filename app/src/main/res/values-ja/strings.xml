@@ -236,6 +236,9 @@
     <string name="set_sec_color">枠の色</string>
     <string name="set_color">枠内の色</string>
     <string name="set_color_sub">基本は紺の半透明。見本を押すと上の見本が変わります</string>
+    <string name="set_glass">ガラス風</string>
+    <string name="set_glass_sub">選んだ色をすりガラスに。後ろがぼけて透け、縁は薄い光の線になります</string>
+    <string name="set_glass_noblur">この端末ではぼかしが使えないので、薄い塗りと縁の光の線で見せます</string>
     <string name="set_sec_fade">使っていない時</string>
     <string name="set_fade">薄くするまで</string>
     <string name="set_fade_off">しない</string>
@@ -392,4 +395,17 @@
     <string name="reset_all_title">設定をはじめに戻しますか？</string>
     <string name="reset_all_body">大きさ・色・操作の感覚・位置と形などの設定が、入れた時の状態に戻ります。登録したアプリと並び・配置プリセット・言語はそのまま残ります。</string>
     <string name="reset_all_ok">戻す</string>
+    <!-- 2.2.34（056）：プレビューモード -->
+    <string name="preview_title">プレビュー</string>
+    <string name="preview_sub">本物と同じバーを触りながら、全部の設定をその場で調整</string>
+    <string name="pv_lead">ここで変える値は、設定画面と同じ値です（どちらで変えても同じになります）。</string>
+    <string name="pv_hint">テストのため、アプリは開きません。</string>
+    <string name="pv_open">ここで「%s」を開きます（試しなので開きません）</string>
+    <string name="pv_passed">指が通った時に「%s」を開いていました（試しなので開きません）</string>
+    <string name="pv_centered">「%s」を真ん中へ寄せました。もう一度押すか、なぞって放すと開きます</string>
+    <string name="pv_cancel">帯の外で離したので、何も開きません</string>
+    <string name="pv_nothing">ここには開くアプリがありません</string>
+    <string name="pv_short">触れた時間が短いので、押した扱いにしません（雨・手袋モード）</string>
+    <string name="pv_grab">掴んで動かす・長さや曲げを変えるのは、画面に出ている本物のバーで</string>
+    <string name="pv_more_sub">困った時・このアプリについて など</string>
 </resources>
